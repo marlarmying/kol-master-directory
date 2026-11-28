@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marlarmyaing Group — KOL Master Directory</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --primary: #0f6938;
+      --primary-dark: #052c1a;
+      --accent: #78b714;
+      --text: #16241c;
+      --muted: #5c6e64;
+      --border: #dfe8e2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 24px 32px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { font-size: 0.9rem; opacity: 0.85; margin-top: 4px; }
+    .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+    .controls {
+      background: var(--surface);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    button.primary-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary-btn:hover { background: var(--primary-dark); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(5, 44, 26, 0.04);
+    }
+    .card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      background: #e8efe9;
+    }
+    .card-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eaf5ed;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+    .badge.niche { background: #f3f9e6; color: #3d6205; }
+    .name { font-size: 1.1rem; font-weight: 700; }
+    .rate { font-size: 0.95rem; font-weight: 700; color: var(--primary); }
+    .meta { font-size: 0.83rem; color: var(--muted); }
+    .links { margin-top: auto; padding-top: 10px; display: flex; gap: 10px; font-size: 0.85rem; }
+    .links a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    .links a:hover { text-decoration: underline; }
+    .status-msg { text-align: center; padding: 30px; color: var(--muted); grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KOL / Influencer Master Directory</h1>
+    <p>Shared Corporate Candidate List — Live synced from Google Sheets</p>
+  </header>
+
+  <div class="container">
+    <div class="controls">
+      <select id="sheetSelect">
+        <option value="KOL Master List">KOL Master List (Go Green)</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Search name, niche, status..." />
+      <select id="typeFilter">
+        <option value="">All Influencer Types</option>
+      </select>
+      <select id="nicheFilter">
+        <option value="">All Niches</option>
+      </select>
+      <button class="primary-btn" id="refreshBtn">Refresh Data</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg">Loading KOL data...</div>
+    <div id="kolGrid" class="grid"></div>
+  </div>
+
+  <script>
+    // တိုက်ရိုက် ထည့်သွင်းပေးထားသော Published CSV Link
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAEE9cq4Z1cmAIlElVZI66XwjSAmeV1Ri82myq3X85sE4UCNdApjErWfWVg4dnburiUew5O2J01LdO/pub?gid=1918872592&single=true&output=csv";
+    const FALLBACK_IMG = "https://via.placeholder.com/400x260?text=No+Profile+Image";
+    let allKols = [];
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let val = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(val.trim());
+            val = "";
+          } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = "";
+            if (ch === "\r") i++;
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length || row.length) {
+        row.push(val.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeDriveUrl(url) {
+      if (!url) return FALLBACK_IMG;
+      const clean = String(url).trim();
+      const match = clean.match(/\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://lh3.googleusercontent.com/d/${match[1]}`;
+      }
+      return clean.startsWith("http") ? clean : FALLBACK_IMG;
+    }
+
+    async function loadSheetData() {
+      const statusEl = document.getElementById("statusMsg");
+      const gridEl = document.getElementById("kolGrid");
+
+      statusEl.style.display = "block";
+      statusEl.textContent = "Loading KOL data...";
+      gridEl.innerHTML = "";
+
+      try {
+        const fetchUrl = `${CSV_URL}&_=${Date.now()}`;
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error("Failed to fetch CSV data");
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+
+        const parsed = [];
+        for (const c of rows) {
+          const getVal = (idx) => (c[idx] !== undefined ? String(c[idx]).trim() : "");
+          const name = getVal(1);
+          const type = getVal(2);
+          
+          // Row အလွတ်များ သို့မဟုတ် Header / Group Header များကို Skip လုပ်ပါမည်
+          if (!name || !type || name.toLowerCase().includes("influencer name")) continue;
+
+          parsed.push({
+            no: getVal(0),
+            name: name,
+            type: type,
+            niche: getVal(3),
+            fbFollowers: getVal(4),
+            ttFollowers: getVal(5),
+            rate: getVal(6) || "TBC",
+            status: getVal(7) || "N/A",
+            slot: getVal(8) || "TBC",
+            fbLink: getVal(9),
+            ttLink: getVal(10),
+            phone: getVal(11),
+            decision: getVal(12) || "Pending Review",
+            remarks: getVal(13),
+            imageUrl: normalizeDriveUrl(getVal(14))
+          });
+        }
+
+        allKols = parsed;
+        populateFilters(parsed);
+        renderKols();
+        statusEl.style.display = parsed.length ? "none" : "block";
+        if (!parsed.length) statusEl.textContent = "No valid KOL data found in the sheet.";
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Unable to fetch data. If testing locally, please open with VS Code Live Server or host on GitHub Pages / Vercel.";
+      }
+    }
+
+    function populateFilters(items) {
+      const types = [...new Set(items.map(i => i.type).filter(Boolean))];
+      const niches = [...new Set(items.map(i => i.niche).filter(Boolean))];
+
+      document.getElementById("typeFilter").innerHTML =
+        `<option value="">All Influencer Types</option>` +
+        types.map(t => `<option value="${t}">${t}</option>`).join("");
+
+      document.getElementById("nicheFilter").innerHTML =
+        `<option value="">All Niches</option>` +
+        niches.map(n => `<option value="${n}">${n}</option>`).join("");
+    }
+
+    function renderKols() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const selectedType = document.getElementById("typeFilter").value;
+      const selectedNiche = document.getElementById("nicheFilter").value;
+
+      const filtered = allKols.filter(item => {
+        const matchType = !selectedType || item.type === selectedType;
+        const matchNiche = !selectedNiche || item.niche === selectedNiche;
+        const matchQuery = !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.niche.toLowerCase().includes(q) ||
+          item.status.toLowerCase().includes(q) ||
+          item.decision.toLowerCase().includes(q);
+        return matchType && matchNiche && matchQuery;
+      });
+
+      const gridEl = document.getElementById("kolGrid");
+      if (!filtered.length) {
+        gridEl.innerHTML = `<div class="status-msg">No matching influencers found.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(k => `
+        <article class="card">
+          <img src="${k.imageUrl}" alt="${k.name}" onerror="this.src='${FALLBACK_IMG}'" />
+          <div class="card-body">
+            <div class="badges">
+              <span class="badge">${k.type}</span>
+              ${k.niche ? `<span class="badge niche">${k.niche}</span>` : ""}
+            </div>
+            <div class="name">${k.name}</div>
+            <div class="rate">${k.rate}</div>
+            <div class="meta">FB: ${k.fbFollowers || "-"} • TT: ${k.ttFollowers || "-"}</div>
+            <div class="meta">Status: ${k.status} • ${k.decision}</div>
+            <div class="meta">Slot: ${k.slot}</div>
+            <div class="links">
+              ${k.fbLink ? `<a href="${k.fbLink}" target="_blank" rel="noopener">Facebook</a>` : ""}
+              ${k.ttLink ? `<a href="${k.ttLink}" target="_blank" rel="noopener">TikTok</a>` : ""}
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderKols);
+    document.getElementById("typeFilter").addEventListener("change", renderKols);
+    document.getElementById("nicheFilter").addEventListener("change", renderKols);
+    document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
+
+    loadSheetData();
+  </script>
+</body>
+</html>
