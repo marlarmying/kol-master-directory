@@ -10,7 +10,6 @@
       --surface: #ffffff;
       --primary: #0f6938;
       --primary-dark: #052c1a;
-      --accent: #78b714;
       --text: #16241c;
       --muted: #5c6e64;
       --border: #dfe8e2;
@@ -67,7 +66,7 @@
     }
     .card img {
       width: 100%;
-      height: 220px;
+      height: 230px;
       object-fit: cover;
       background: #e8efe9;
     }
@@ -117,7 +116,6 @@
   </div>
 
   <script>
-    // တိုက်ရိုက် ထည့်သွင်းပေးထားသော Published CSV Link
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAEE9cq4Z1cmAIlElVZI66XwjSAmeV1Ri82myq3X85sE4UCNdApjErWfWVg4dnburiUew5O2J01LdO/pub?gid=1918872592&single=true&output=csv";
     const FALLBACK_IMG = "https://via.placeholder.com/400x260?text=No+Profile+Image";
     let allKols = [];
@@ -169,7 +167,7 @@
       const clean = String(url).trim();
       const match = clean.match(/\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (match && match[1]) {
-        return `https://lh3.googleusercontent.com/d/${match[1]}`;
+        return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800`;
       }
       return clean.startsWith("http") ? clean : FALLBACK_IMG;
     }
@@ -183,8 +181,7 @@
       gridEl.innerHTML = "";
 
       try {
-        const fetchUrl = `${CSV_URL}&_=${Date.now()}`;
-        const res = await fetch(fetchUrl);
+        const res = await fetch(`${CSV_URL}&_=${Date.now()}`);
         if (!res.ok) throw new Error("Failed to fetch CSV data");
         const csvText = await res.text();
         const rows = parseCSV(csvText);
@@ -194,14 +191,12 @@
           const getVal = (idx) => (c[idx] !== undefined ? String(c[idx]).trim() : "");
           const name = getVal(1);
           const type = getVal(2);
-          
-          // Row အလွတ်များ သို့မဟုတ် Header / Group Header များကို Skip လုပ်ပါမည်
           if (!name || !type || name.toLowerCase().includes("influencer name")) continue;
 
           parsed.push({
             no: getVal(0),
-            name: name,
-            type: type,
+            name,
+            type,
             niche: getVal(3),
             fbFollowers: getVal(4),
             ttFollowers: getVal(5),
@@ -211,9 +206,9 @@
             fbLink: getVal(9),
             ttLink: getVal(10),
             phone: getVal(11),
-            decision: getVal(12) || "Pending Review",
-            remarks: getVal(13),
-            imageUrl: normalizeDriveUrl(getVal(14))
+            imageUrl: normalizeDriveUrl(getVal(12)),
+            decision: getVal(13) || "Pending Review",
+            remarks: getVal(14)
           });
         }
 
@@ -224,7 +219,7 @@
         if (!parsed.length) statusEl.textContent = "No valid KOL data found in the sheet.";
       } catch (err) {
         console.error(err);
-        statusEl.textContent = "Unable to fetch data. If testing locally, please open with VS Code Live Server or host on GitHub Pages / Vercel.";
+        statusEl.textContent = "Unable to fetch data.";
       }
     }
 
