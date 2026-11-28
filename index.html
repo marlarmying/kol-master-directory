@@ -34,7 +34,7 @@
     }
     body.modal-open { overflow: hidden; }
     img { display: block; max-width: 100%; }
-    button, input, select { font-family: inherit; font-size: 0.95rem; color: inherit; }
+    button, input, select, textarea { font-family: inherit; font-size: 0.95rem; color: inherit; }
     :focus-visible { outline: 3px solid rgba(20, 60, 140, 0.35); outline-offset: 2px; }
 
     /* ---------- Header ---------- */
@@ -58,6 +58,7 @@
       gap: 18px;
     }
     .brand-logo { height: 56px; width: auto; object-fit: contain; flex-shrink: 0; }
+    .brand-title { flex: 1; min-width: 0; }
     .brand-title h1 {
       font-size: 1.4rem;
       font-weight: 700;
@@ -66,6 +67,7 @@
       line-height: 1.25;
     }
     .brand-title p { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { flex-shrink: 0; }
 
     /* ---------- Layout ---------- */
     .container { max-width: 1240px; margin: 28px auto 56px; padding: 0 24px; }
@@ -110,6 +112,21 @@
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-primary:active { transform: translateY(1px); }
     .btn-primary:disabled { opacity: .6; cursor: progress; }
+
+    .btn-add {
+      background: var(--red);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, transform .05s, box-shadow .15s;
+      box-shadow: 0 2px 8px rgba(217, 28, 36, 0.25);
+    }
+    .btn-add:hover { background: #b9161d; }
+    .btn-add:active { transform: translateY(1px); }
 
     .result-count { margin: 18px 4px 14px; font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
 
@@ -176,7 +193,7 @@
     }
     .status-msg.error { color: var(--red); }
 
-    /* ---------- Detail modal ---------- */
+    /* ---------- Shared modal / backdrop ---------- */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -188,6 +205,8 @@
       z-index: 50;
     }
     .backdrop.open { display: flex; animation: fadeIn .18s ease-out; }
+
+    /* Detail modal */
     .modal {
       background: var(--surface);
       border-radius: 20px;
@@ -269,6 +288,105 @@
       overflow-wrap: anywhere;
     }
 
+    /* Add Influencer form modal */
+    .form-modal {
+      background: var(--surface);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 640px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(11, 36, 88, 0.3);
+      animation: popIn .22s ease-out;
+      padding: 28px 30px 30px;
+    }
+    .form-modal h2 {
+      font-size: 1.35rem;
+      color: var(--primary-dark);
+      margin: 0 44px 6px 0;
+      letter-spacing: -0.01em;
+    }
+    .form-modal .form-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 22px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 16px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+    .form-group label .req { color: var(--red); }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fbfcfe;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(20, 60, 140, 0.12);
+    }
+    .form-group textarea { min-height: 72px; resize: vertical; }
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .btn-secondary:hover { background: #f3f5fa; color: var(--text); }
+    .form-feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .form-feedback.show { display: block; }
+    .form-feedback.success {
+      background: #e8f7ef;
+      color: #0d6b3a;
+      border: 1px solid #b8e6cb;
+    }
+    .form-feedback.error {
+      background: #fdeeee;
+      color: #a01a1f;
+      border: 1px solid #f5c2c4;
+    }
+    .form-feedback.loading {
+      background: var(--blue-soft);
+      color: var(--primary-dark);
+      border: 1px solid #c9d4ea;
+    }
+
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
     @keyframes sheetIn { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
@@ -280,10 +398,16 @@
       .controls .btn-primary { grid-column: 1 / -1; }
     }
     @media (max-width: 720px) {
-      .header-inner { padding: 14px 16px; gap: 12px; }
+      .header-inner {
+        padding: 14px 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
       .brand-logo { height: 44px; }
       .brand-title h1 { font-size: 1.1rem; }
       .brand-title p { font-size: 0.8rem; }
+      .header-actions { width: 100%; }
+      .btn-add { width: 100%; }
       .container { margin-top: 18px; padding: 0 16px; }
       .controls { grid-template-columns: 1fr; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -304,6 +428,15 @@
       .modal-content { padding: 22px 20px 28px; }
       .modal-content h2 { font-size: 1.3rem; margin-right: 0; }
       .detail-row { grid-template-columns: 120px minmax(0, 1fr); }
+
+      .form-modal {
+        max-width: none;
+        max-height: 92vh;
+        border-radius: 20px 20px 0 0;
+        animation: sheetIn .24s ease-out;
+        padding: 22px 18px 28px;
+      }
+      .form-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 400px) {
       .grid { grid-template-columns: 1fr; }
@@ -321,6 +454,9 @@
       <div class="brand-title">
         <h1>KOL / Influencer Master Directory</h1>
         <p>Shared candidate list for Marlarmyaing Group, synced live from Google Sheets</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-add" id="addInfluencerBtn">+ Add Influencer</button>
       </div>
     </div>
   </header>
@@ -355,8 +491,103 @@
     </div>
   </div>
 
+  <!-- Add Influencer modal -->
+  <div class="backdrop" id="addBackdrop" aria-hidden="true">
+    <div class="form-modal" role="dialog" aria-modal="true" aria-labelledby="addTitle" id="addModal">
+      <button class="modal-close" id="addClose" aria-label="Close form">&times;</button>
+      <h2 id="addTitle">Add New Influencer</h2>
+      <p class="form-sub">Submit a candidate to the KOL Master List. The directory refreshes after a successful submit.</p>
+
+      <form id="addForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="fName">Influencer Name <span class="req">*</span></label>
+            <input type="text" id="fName" name="name" required placeholder="Full name" autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label for="fType">Influencer Type</label>
+            <input type="text" id="fType" name="type" list="typeSuggestions" placeholder="e.g. Artist, Microinfluencer, Mega" />
+            <datalist id="typeSuggestions">
+              <option value="Artist"></option>
+              <option value="Microinfluencer"></option>
+              <option value="Mega"></option>
+              <option value="Macro"></option>
+              <option value="Nano"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="fNiche">Content / Niche</label>
+            <input type="text" id="fNiche" name="niche" list="nicheSuggestions" placeholder="e.g. Lifestyle, Food Vlog" />
+            <datalist id="nicheSuggestions">
+              <option value="Lifestyle"></option>
+              <option value="Food Vlog"></option>
+              <option value="Healthy & Fitness"></option>
+              <option value="Creative"></option>
+              <option value="Funny"></option>
+              <option value="Beauty"></option>
+              <option value="Fashion"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="fFbFollowers">Facebook Followers</label>
+            <input type="text" id="fFbFollowers" name="fbFollowers" placeholder="e.g. 120K" />
+          </div>
+          <div class="form-group">
+            <label for="fTtFollowers">TikTok Followers</label>
+            <input type="text" id="fTtFollowers" name="ttFollowers" placeholder="e.g. 85K" />
+          </div>
+          <div class="form-group">
+            <label for="fRate">Estimated Rate (MMK)</label>
+            <input type="text" id="fRate" name="rate" placeholder="e.g. 500000 or TBC" />
+          </div>
+          <div class="form-group">
+            <label for="fStatus">Outreach Status</label>
+            <input type="text" id="fStatus" name="status" placeholder="e.g. Contacted, Pending" />
+          </div>
+          <div class="form-group">
+            <label for="fDecision">Management Decision</label>
+            <input type="text" id="fDecision" name="decision" placeholder="e.g. Pending Review" />
+          </div>
+          <div class="form-group">
+            <label for="fSlot">Available Date / Shooting Slot</label>
+            <input type="text" id="fSlot" name="slot" placeholder="e.g. Week of 15 Dec or TBC" />
+          </div>
+          <div class="form-group">
+            <label for="fPhone">Phone Number</label>
+            <input type="tel" id="fPhone" name="phone" placeholder="e.g. 09xxxxxxxx" />
+          </div>
+          <div class="form-group full">
+            <label for="fFbLink">Facebook Link</label>
+            <input type="url" id="fFbLink" name="fbLink" placeholder="https://facebook.com/..." />
+          </div>
+          <div class="form-group full">
+            <label for="fTtLink">TikTok Link</label>
+            <input type="url" id="fTtLink" name="ttLink" placeholder="https://tiktok.com/@..." />
+          </div>
+          <div class="form-group full">
+            <label for="fImage">Image URL (Google Drive share link or direct image URL)</label>
+            <input type="url" id="fImage" name="imageUrl" placeholder="https://drive.google.com/file/d/..." />
+          </div>
+          <div class="form-group full">
+            <label for="fRemarks">Remarks</label>
+            <textarea id="fRemarks" name="remarks" placeholder="Optional notes"></textarea>
+          </div>
+        </div>
+
+        <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" id="addCancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="addSubmit">Submit Influencer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAEE9cq4Z1cmAIlElVZI66XwjSAmeV1Ri82myq3X85sE4UCNdApjErWfWVg4dnburiUew5O2J01LdO/pub?gid=1918872592&single=true&output=csv";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJAXqd4NHoEfmJqwtHXcY26XUl9o9mL1Brnj57d8pvB-ZaZSlxBE5AxrsVVHyj20Wjqg/exec";
+
     // Inline placeholder (the old via.placeholder.com host is no longer reliable)
     const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="420" viewBox="0 0 400 420">' +
@@ -369,6 +600,7 @@
     let allKols = [];
     let visibleKols = [];
     let lastFocused = null;
+    let activeModal = null; // 'detail' | 'add'
 
     /* ---------- Helpers ---------- */
     function esc(s) {
@@ -573,6 +805,7 @@
       const k = visibleKols[index];
       if (!k) return;
       lastFocused = document.activeElement;
+      activeModal = "detail";
 
       const img = document.getElementById("detailImg");
       img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
@@ -640,9 +873,101 @@
       if (!backdrop.classList.contains("open")) return;
       backdrop.classList.remove("open");
       backdrop.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("modal-open");
-      if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
-      lastFocused = null;
+      if (activeModal === "detail") {
+        document.body.classList.remove("modal-open");
+        activeModal = null;
+        if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+        lastFocused = null;
+      }
+    }
+
+    /* ---------- Add Influencer modal ---------- */
+    function openAddForm() {
+      lastFocused = document.activeElement;
+      activeModal = "add";
+      const form = document.getElementById("addForm");
+      form.reset();
+      const feedback = document.getElementById("formFeedback");
+      feedback.className = "form-feedback";
+      feedback.textContent = "";
+      document.getElementById("addSubmit").disabled = false;
+
+      const backdrop = document.getElementById("addBackdrop");
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+      document.getElementById("addModal").scrollTop = 0;
+      document.getElementById("fName").focus();
+    }
+
+    function closeAddForm() {
+      const backdrop = document.getElementById("addBackdrop");
+      if (!backdrop.classList.contains("open")) return;
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+      if (activeModal === "add") {
+        document.body.classList.remove("modal-open");
+        activeModal = null;
+        if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+        lastFocused = null;
+      }
+    }
+
+    function showFormFeedback(type, message) {
+      const el = document.getElementById("formFeedback");
+      el.className = "form-feedback show " + type;
+      el.textContent = message;
+    }
+
+    async function submitInfluencer(e) {
+      e.preventDefault();
+      const name = document.getElementById("fName").value.trim();
+      if (!name) {
+        showFormFeedback("error", "Influencer Name is required.");
+        document.getElementById("fName").focus();
+        return;
+      }
+
+      const payload = {
+        name,
+        type: document.getElementById("fType").value.trim(),
+        niche: document.getElementById("fNiche").value.trim(),
+        fbFollowers: document.getElementById("fFbFollowers").value.trim(),
+        ttFollowers: document.getElementById("fTtFollowers").value.trim(),
+        rate: document.getElementById("fRate").value.trim(),
+        status: document.getElementById("fStatus").value.trim(),
+        slot: document.getElementById("fSlot").value.trim(),
+        fbLink: document.getElementById("fFbLink").value.trim(),
+        ttLink: document.getElementById("fTtLink").value.trim(),
+        phone: document.getElementById("fPhone").value.trim(),
+        imageUrl: document.getElementById("fImage").value.trim(),
+        decision: document.getElementById("fDecision").value.trim(),
+        remarks: document.getElementById("fRemarks").value.trim()
+      };
+
+      const submitBtn = document.getElementById("addSubmit");
+      submitBtn.disabled = true;
+      showFormFeedback("loading", "Submitting influencer…");
+
+      try {
+        // no-cors: Apps Script web apps often block CORS; we cannot read the response body
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        showFormFeedback("success", "Submitted successfully. Refreshing directory…");
+        setTimeout(() => {
+          closeAddForm();
+          loadSheetData();
+        }, 1200);
+      } catch (err) {
+        console.error(err);
+        showFormFeedback("error", "Submission failed. Check your connection and try again.");
+        submitBtn.disabled = false;
+      }
     }
 
     /* ---------- Events ---------- */
@@ -659,11 +984,22 @@
     document.getElementById("detailBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "detailBackdrop") closeDetail();
     });
+
+    document.getElementById("addInfluencerBtn").addEventListener("click", openAddForm);
+    document.getElementById("addClose").addEventListener("click", closeAddForm);
+    document.getElementById("addCancel").addEventListener("click", closeAddForm);
+    document.getElementById("addBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "addBackdrop") closeAddForm();
+    });
+    document.getElementById("addForm").addEventListener("submit", submitInfluencer);
+
     document.addEventListener("keydown", (e) => {
-      const open = document.getElementById("detailBackdrop").classList.contains("open");
-      if (!open) return;
-      if (e.key === "Escape") { closeDetail(); return; }
-      if (e.key === "Tab") {
+      if (e.key === "Escape") {
+        if (activeModal === "detail") closeDetail();
+        else if (activeModal === "add") closeAddForm();
+        return;
+      }
+      if (e.key === "Tab" && activeModal === "detail") {
         const f = [...document.getElementById("detailModal").querySelectorAll("a[href], button")];
         if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
@@ -676,3 +1012,84 @@
   </script>
 </body>
 </html>
+
+<!--
+================================================================================
+Google Apps Script — Code.gs
+Deploy as Web App (Execute as: Me, Who has access: Anyone)
+
+Sheet ID: 1jWs4cUaCZCF3kT48K11jZcAsIht8cDOlwzhpp-R05IA
+Sheet name: "KOL Master List"
+
+Expected column order (0–14):
+  0 No | 1 Influencer Name | 2 Influencer Type | 3 Content / Niche
+  4 Facebook Followers | 5 TikTok Followers | 6 Estimated Rate (MMK)
+  7 Outreach Status | 8 Available Date / Shooting Slot
+  9 Facebook Link | 10 TikTok Link | 11 Phone Number
+  12 Image URL | 13 Management Decision | 14 Remarks
+
+Paste this into the Apps Script editor bound to (or with access to) the sheet.
+================================================================================
+
+function doPost(e) {
+  try {
+    var data = {};
+    if (e.postData && e.postData.contents) {
+      data = JSON.parse(e.postData.contents);
+    }
+
+    var ss = SpreadsheetApp.openById("1jWs4cUaCZCF3kT48K11jZcAsIht8cDOlwzhpp-R05IA");
+    var sheet = ss.getSheetByName("KOL Master List");
+    if (!sheet) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: "Sheet not found" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Next sequential No (column A). Skip header row.
+    var lastRow = sheet.getLastRow();
+    var nextNo = 1;
+    if (lastRow >= 2) {
+      var lastNo = sheet.getRange(lastRow, 1).getValue();
+      var n = parseInt(lastNo, 10);
+      nextNo = isNaN(n) ? lastRow : n + 1;
+    }
+
+    var row = [
+      nextNo,                                    // 0 No
+      data.name || "",                           // 1 Influencer Name
+      data.type || "",                           // 2 Influencer Type
+      data.niche || "",                          // 3 Content / Niche
+      data.fbFollowers || "",                    // 4 Facebook Followers
+      data.ttFollowers || "",                    // 5 TikTok Followers
+      data.rate || "",                           // 6 Estimated Rate (MMK)
+      data.status || "",                         // 7 Outreach Status
+      data.slot || "",                           // 8 Available Date / Shooting Slot
+      data.fbLink || "",                         // 9 Facebook Link
+      data.ttLink || "",                         // 10 TikTok Link
+      data.phone || "",                          // 11 Phone Number
+      data.imageUrl || "",                       // 12 Image URL
+      data.decision || "Pending Review",         // 13 Management Decision
+      data.remarks || ""                         // 14 Remarks
+    ];
+
+    sheet.appendRow(row);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, no: nextNo }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, message: "KOL Master List webhook is live" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+================================================================================
+-->
