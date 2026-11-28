@@ -12,175 +12,380 @@
       --primary-dark: #0b2458;
       --red: #d91c24;
       --gold: #ffd900;
+      --gold-soft: #fff8db;
+      --gold-ink: #7a5800;
+      --blue-soft: #e9effb;
       --text: #131d33;
       --muted: #5c6982;
-      --border: #dce3f0;
+      --line: #e6ebf5;
+      --shadow-sm: 0 1px 2px rgba(11, 36, 88, 0.05), 0 4px 14px rgba(11, 36, 88, 0.05);
+      --shadow-md: 0 2px 4px rgba(11, 36, 88, 0.06), 0 12px 28px rgba(11, 36, 88, 0.10);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Myanmar", "Myanmar Text", Padauk, sans-serif;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.modal-open { overflow: hidden; }
+    img { display: block; max-width: 100%; }
+    button, input, select { font-family: inherit; font-size: 0.95rem; color: inherit; }
+    :focus-visible { outline: 3px solid rgba(20, 60, 140, 0.35); outline-offset: 2px; }
+
+    /* ---------- Header ---------- */
     header {
       background: var(--surface);
-      border-bottom: 4px solid var(--primary);
-      box-shadow: 0 2px 10px rgba(11, 36, 88, 0.06);
+      position: relative;
+      box-shadow: 0 1px 0 var(--line);
+    }
+    header::before {
+      content: "";
+      display: block;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary) 0 78%, var(--red) 78% 92%, var(--gold) 92% 100%);
     }
     .header-inner {
-      max-width: 1280px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 18px 24px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      gap: 18px;
     }
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .brand-logo {
-      height: 54px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
+    .brand-logo { height: 56px; width: auto; object-fit: contain; flex-shrink: 0; }
     .brand-title h1 {
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       font-weight: 700;
+      letter-spacing: -0.01em;
       color: var(--primary-dark);
       line-height: 1.25;
     }
-    .brand-title p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .brand-pill {
-      background: var(--primary);
-      color: #fff;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border-left: 3px solid var(--red);
-    }
+    .brand-title p { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
 
-    .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+    /* ---------- Layout ---------- */
+    .container { max-width: 1240px; margin: 28px auto 56px; padding: 0 24px; }
+
     .controls {
       background: var(--surface);
-      padding: 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      padding: 14px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+      grid-template-columns: 210px minmax(0, 1fr) 200px 200px auto;
+      gap: 10px;
     }
-    input, select, button {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 0.9rem;
-      background: #fff;
-      color: var(--text);
+    .controls input,
+    .controls select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fbfcfe;
+      transition: border-color .15s, background .15s, box-shadow .15s;
     }
-    input:focus, select:focus {
+    .controls input::placeholder { color: #8b96ac; }
+    .controls input:hover, .controls select:hover { border-color: #c9d4ea; }
+    .controls input:focus, .controls select:focus {
       outline: none;
       border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(20, 60, 140, 0.12);
     }
-    button.primary-btn {
+    .btn-primary {
       background: var(--primary);
       color: #fff;
-      border: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 20px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, transform .05s;
     }
-    button.primary-btn:hover { background: var(--primary-dark); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: .6; cursor: progress; }
 
+    .result-count { margin: 18px 4px 14px; font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
+
+    /* ---------- Cards ---------- */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 22px;
     }
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--primary);
-      border-radius: 14px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 2px 8px rgba(11, 36, 88, 0.04);
+      transition: box-shadow .2s;
     }
-    .card img {
-      width: 100%;
-      height: 230px;
-      object-fit: cover;
+    .card:hover { box-shadow: var(--shadow-md); }
+    .card-photo {
+      aspect-ratio: 1 / 1.05;
       background: #eef2f9;
+      overflow: hidden;
     }
-    .card-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+    .card-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge {
-      font-size: 0.75rem;
-      padding: 3px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
       border-radius: 999px;
-      background: #e9effb;
+      background: var(--blue-soft);
+      color: var(--primary-dark);
+      line-height: 1.5;
+    }
+    .badge.niche { background: var(--gold-soft); color: var(--gold-ink); }
+    .name {
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .btn-detail {
+      margin-top: auto;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--primary);
+      background: transparent;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .btn-detail:hover { background: var(--primary); color: #fff; }
+
+    .status-msg {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+    .status-msg.error { color: var(--red); }
+
+    /* ---------- Detail modal ---------- */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 36, 88, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+    }
+    .backdrop.open { display: flex; animation: fadeIn .18s ease-out; }
+    .modal {
+      background: var(--surface);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 860px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      position: relative;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      box-shadow: 0 24px 60px rgba(11, 36, 88, 0.3);
+      animation: popIn .22s ease-out;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--primary-dark);
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 1px 6px rgba(11, 36, 88, 0.18);
+      z-index: 2;
+    }
+    .modal-close:hover { background: var(--red); color: #fff; }
+    .modal-photo { background: #eef2f9; min-height: 100%; }
+    .modal-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+    .modal-content { padding: 30px 30px 28px; min-width: 0; }
+    .modal-content h2 {
+      font-size: 1.5rem;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--primary-dark);
+      margin: 10px 44px 0 0;
+      overflow-wrap: anywhere;
+    }
+    .detail-section { margin-top: 22px; }
+    .detail-section h3 { font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.93rem;
+    }
+    .detail-row:last-child { border-bottom: 0; }
+    .detail-row dt { color: var(--muted); }
+    .detail-row dd { font-weight: 600; overflow-wrap: anywhere; }
+    .detail-row dd.rate { color: var(--red); }
+    .detail-row dd.empty { color: #9aa5ba; font-weight: 400; }
+    .link-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .link-btn {
+      display: inline-block;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--blue-soft);
       color: var(--primary-dark);
       font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: background .15s, color .15s;
     }
-    .badge.niche {
-      background: #fff8db;
-      color: #7a5800;
-      border: 1px solid #f2dc79;
+    .link-btn:hover { background: var(--primary); color: #fff; }
+    .link-btn.none { background: #f3f5fa; color: #9aa5ba; font-weight: 400; pointer-events: none; }
+    .remarks {
+      margin-top: 8px;
+      padding: 12px 14px;
+      background: var(--gold-soft);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: #4d3a00;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
-    .name { font-size: 1.1rem; font-weight: 700; color: var(--text); }
-    .rate { font-size: 0.95rem; font-weight: 700; color: var(--red); }
-    .meta { font-size: 0.83rem; color: var(--muted); }
-    .links { margin-top: auto; padding-top: 10px; display: flex; gap: 12px; font-size: 0.85rem; }
-    .links a { color: var(--primary); text-decoration: none; font-weight: 600; }
-    .links a:hover { color: var(--red); text-decoration: underline; }
-    .status-msg { text-align: center; padding: 30px; color: var(--muted); grid-column: 1 / -1; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes sheetIn { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1100px) {
+      .controls { grid-template-columns: 1fr 1fr; }
+      .controls #searchInput { grid-column: 1 / -1; order: -1; }
+      .controls .btn-primary { grid-column: 1 / -1; }
+    }
+    @media (max-width: 720px) {
+      .header-inner { padding: 14px 16px; gap: 12px; }
+      .brand-logo { height: 44px; }
+      .brand-title h1 { font-size: 1.1rem; }
+      .brand-title p { font-size: 0.8rem; }
+      .container { margin-top: 18px; padding: 0 16px; }
+      .controls { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .card-body { padding: 12px 12px 14px; gap: 8px; }
+      .name { font-size: 1rem; }
+      .badge { font-size: 0.72rem; padding: 2px 8px; }
+      .btn-detail { padding: 9px 8px; font-size: 0.88rem; }
+
+      .backdrop { align-items: flex-end; padding: 0; }
+      .modal {
+        grid-template-columns: 1fr;
+        max-width: none;
+        max-height: 92vh;
+        border-radius: 20px 20px 0 0;
+        animation: sheetIn .24s ease-out;
+      }
+      .modal-photo { height: 280px; min-height: 0; }
+      .modal-content { padding: 22px 20px 28px; }
+      .modal-content h2 { font-size: 1.3rem; margin-right: 0; }
+      .detail-row { grid-template-columns: 120px minmax(0, 1fr); }
+    }
+    @media (max-width: 400px) {
+      .grid { grid-template-columns: 1fr; }
+      .detail-row { grid-template-columns: 1fr; gap: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand-left">
-        <img id="brandLogo" src="./Marlarmying.png" alt="Marlarmyaing Logo" class="brand-logo" onerror="this.style.display='none'" />
-        <div class="brand-title">
-          <h1>KOL / Influencer Master Directory</h1>
-          <p>Shared Corporate Candidate List — Live synced from Google Sheets</p>
-        </div>
+      <img id="brandLogo" src="./Marlarmying.png" alt="Marlarmyaing Group logo" class="brand-logo" onerror="this.style.display='none'" />
+      <div class="brand-title">
+        <h1>KOL / Influencer Master Directory</h1>
+        <p>Shared candidate list for Marlarmyaing Group, synced live from Google Sheets</p>
       </div>
-      <div class="brand-pill">Marlarmyaing Group</div>
     </div>
   </header>
 
-  <div class="container">
+  <main class="container">
     <div class="controls">
-      <select id="sheetSelect">
+      <select id="sheetSelect" aria-label="Sheet">
         <option value="KOL Master List">KOL Master List (Go Green)</option>
       </select>
-      <input type="text" id="searchInput" placeholder="Search name, niche, status..." />
-      <select id="typeFilter">
+      <input type="text" id="searchInput" placeholder="Search name, niche, status..." aria-label="Search influencers" />
+      <select id="typeFilter" aria-label="Filter by influencer type">
         <option value="">All Influencer Types</option>
       </select>
-      <select id="nicheFilter">
+      <select id="nicheFilter" aria-label="Filter by niche">
         <option value="">All Niches</option>
       </select>
-      <button class="primary-btn" id="refreshBtn">Refresh Data</button>
+      <button class="btn-primary" id="refreshBtn">Refresh Data</button>
     </div>
 
-    <div id="statusMsg" class="status-msg">Loading KOL data...</div>
-    <div id="kolGrid" class="grid"></div>
+    <div class="result-count" id="resultCount" aria-live="polite"></div>
+    <div id="kolGrid" class="grid">
+      <div id="statusMsg" class="status-msg">Loading KOL data...</div>
+    </div>
+  </main>
+
+  <!-- Detail modal -->
+  <div class="backdrop" id="detailBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailName" id="detailModal">
+      <button class="modal-close" id="detailClose" aria-label="Close details">&times;</button>
+      <div class="modal-photo"><img id="detailImg" src="" alt="" referrerpolicy="no-referrer" /></div>
+      <div class="modal-content" id="detailContent"></div>
+    </div>
   </div>
 
   <script>
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAEE9cq4Z1cmAIlElVZI66XwjSAmeV1Ri82myq3X85sE4UCNdApjErWfWVg4dnburiUew5O2J01LdO/pub?gid=1918872592&single=true&output=csv";
-    const FALLBACK_IMG = "https://via.placeholder.com/400x260?text=No+Profile+Image";
+    // Inline placeholder (the old via.placeholder.com host is no longer reliable)
+    const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="420" viewBox="0 0 400 420">' +
+      '<rect width="400" height="420" fill="#eef2f9"/>' +
+      '<circle cx="200" cy="165" r="56" fill="#c9d4ea"/>' +
+      '<path d="M80 380c0-66 54-108 120-108s120 42 120 108z" fill="#c9d4ea"/>' +
+      '<text x="200" y="408" font-family="sans-serif" font-size="14" fill="#7b88a3" text-anchor="middle">No profile image</text>' +
+      '</svg>'
+    );
     let allKols = [];
+    let visibleKols = [];
+    let lastFocused = null;
 
+    /* ---------- Helpers ---------- */
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
+
+    function safeUrl(u) {
+      const v = String(u || "").trim();
+      if (!v) return "";
+      if (/^https?:\/\//i.test(v)) return v;
+      if (/^(www\.|[\w-]+\.[a-z]{2,})/i.test(v)) return "https://" + v;
+      return "";
+    }
+
+    /* ---------- CSV parser (unchanged) ---------- */
     function parseCSV(text) {
       const rows = [];
       let row = [];
@@ -223,6 +428,7 @@
       return rows;
     }
 
+    /* ---------- Google Drive image normalization (unchanged) ---------- */
     function normalizeDriveUrl(url) {
       if (!url) return FALLBACK_IMG;
       const clean = String(url).trim();
@@ -233,13 +439,17 @@
       return clean.startsWith("http") ? clean : FALLBACK_IMG;
     }
 
+    /* ---------- Data loading ---------- */
     async function loadSheetData() {
       const statusEl = document.getElementById("statusMsg");
       const gridEl = document.getElementById("kolGrid");
+      const refreshBtn = document.getElementById("refreshBtn");
 
-      statusEl.style.display = "block";
-      statusEl.textContent = "Loading KOL data...";
-      gridEl.innerHTML = "";
+      closeDetail();
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "Refreshing...";
+      document.getElementById("resultCount").textContent = "";
+      gridEl.innerHTML = `<div id="statusMsg" class="status-msg">Loading KOL data...</div>`;
 
       try {
         const res = await fetch(`${CSV_URL}&_=${Date.now()}`);
@@ -276,27 +486,38 @@
         allKols = parsed;
         populateFilters(parsed);
         renderKols();
-        statusEl.style.display = parsed.length ? "none" : "block";
-        if (!parsed.length) statusEl.textContent = "No valid KOL data found in the sheet.";
+        if (!parsed.length) {
+          gridEl.innerHTML = `<div class="status-msg">No valid KOL data found in the sheet.</div>`;
+        }
       } catch (err) {
         console.error(err);
-        statusEl.textContent = "Unable to fetch data.";
+        gridEl.innerHTML = `<div class="status-msg error">Unable to fetch data. Check your connection and select Refresh Data.</div>`;
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "Refresh Data";
       }
     }
 
     function populateFilters(items) {
+      const typeSel = document.getElementById("typeFilter");
+      const nicheSel = document.getElementById("nicheFilter");
+      const prevType = typeSel.value;
+      const prevNiche = nicheSel.value;
       const types = [...new Set(items.map(i => i.type).filter(Boolean))];
       const niches = [...new Set(items.map(i => i.niche).filter(Boolean))];
 
-      document.getElementById("typeFilter").innerHTML =
+      typeSel.innerHTML =
         `<option value="">All Influencer Types</option>` +
-        types.map(t => `<option value="${t}">${t}</option>`).join("");
-
-      document.getElementById("nicheFilter").innerHTML =
+        types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+      nicheSel.innerHTML =
         `<option value="">All Niches</option>` +
-        niches.map(n => `<option value="${n}">${n}</option>`).join("");
+        niches.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+
+      if (types.includes(prevType)) typeSel.value = prevType;
+      if (niches.includes(prevNiche)) nicheSel.value = prevNiche;
     }
 
+    /* ---------- Main card grid ---------- */
     function renderKols() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const selectedType = document.getElementById("typeFilter").value;
@@ -313,38 +534,143 @@
         return matchType && matchNiche && matchQuery;
       });
 
+      visibleKols = filtered;
       const gridEl = document.getElementById("kolGrid");
+      const countEl = document.getElementById("resultCount");
+      countEl.textContent = allKols.length
+        ? `Showing ${filtered.length} of ${allKols.length} influencers`
+        : "";
+
       if (!filtered.length) {
         gridEl.innerHTML = `<div class="status-msg">No matching influencers found.</div>`;
         return;
       }
 
-      gridEl.innerHTML = filtered.map(k => `
+      gridEl.innerHTML = filtered.map((k, i) => `
         <article class="card">
-          <img src="${k.imageUrl}" alt="${k.name}" onerror="this.src='${FALLBACK_IMG}'" />
+          <div class="card-photo">
+            <img src="${esc(k.imageUrl)}" alt="${esc(k.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=FALLBACK_IMG" />
+          </div>
           <div class="card-body">
             <div class="badges">
-              <span class="badge">${k.type}</span>
-              ${k.niche ? `<span class="badge niche">${k.niche}</span>` : ""}
+              <span class="badge">${esc(k.type)}</span>
+              ${k.niche ? `<span class="badge niche">${esc(k.niche)}</span>` : ""}
             </div>
-            <div class="name">${k.name}</div>
-            <div class="rate">${k.rate}</div>
-            <div class="meta">FB: ${k.fbFollowers || "-"} • TT: ${k.ttFollowers || "-"}</div>
-            <div class="meta">Status: ${k.status} • ${k.decision}</div>
-            <div class="meta">Slot: ${k.slot}</div>
-            <div class="links">
-              ${k.fbLink ? `<a href="${k.fbLink}" target="_blank" rel="noopener">Facebook</a>` : ""}
-              ${k.ttLink ? `<a href="${k.ttLink}" target="_blank" rel="noopener">TikTok</a>` : ""}
-            </div>
+            <h2 class="name">${esc(k.name)}</h2>
+            <button type="button" class="btn-detail" data-index="${i}" aria-label="See more detail about ${esc(k.name)}">See More Detail</button>
           </div>
         </article>
       `).join("");
     }
 
+    /* ---------- Detail modal ---------- */
+    function row(label, value, cls) {
+      const has = value && String(value).trim() && String(value).trim() !== "-";
+      return `<div class="detail-row"><dt>${esc(label)}</dt><dd class="${has ? (cls || "") : "empty"}">${has ? esc(value) : "Not available"}</dd></div>`;
+    }
+
+    function openDetail(index) {
+      const k = visibleKols[index];
+      if (!k) return;
+      lastFocused = document.activeElement;
+
+      const img = document.getElementById("detailImg");
+      img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
+      img.src = k.imageUrl;
+      img.alt = k.name;
+
+      const fb = safeUrl(k.fbLink);
+      const tt = safeUrl(k.ttLink);
+      const phone = k.phone.trim();
+      const phoneHref = phone.replace(/[^\d+]/g, "");
+
+      document.getElementById("detailContent").innerHTML = `
+        <div class="badges">
+          <span class="badge">${esc(k.type)}</span>
+          ${k.niche ? `<span class="badge niche">${esc(k.niche)}</span>` : ""}
+        </div>
+        <h2 id="detailName">${esc(k.name)}</h2>
+
+        <section class="detail-section">
+          <h3>Rate and reach</h3>
+          <dl>
+            ${row("Estimated Rate (MMK)", k.rate, "rate")}
+            ${row("Facebook Followers", k.fbFollowers)}
+            ${row("TikTok Followers", k.ttFollowers)}
+          </dl>
+        </section>
+
+        <section class="detail-section">
+          <h3>Status and schedule</h3>
+          <dl>
+            ${row("Outreach Status", k.status)}
+            ${row("Management Decision", k.decision)}
+            ${row("Available Date / Shooting Slot", k.slot)}
+          </dl>
+        </section>
+
+        <section class="detail-section">
+          <h3>Contact</h3>
+          <dl>
+            <div class="detail-row"><dt>Phone Number</dt><dd class="${phone ? "" : "empty"}">${phone ? `<a href="tel:${esc(phoneHref)}" style="color:inherit">${esc(phone)}</a>` : "Not available"}</dd></div>
+          </dl>
+          <div class="link-buttons">
+            ${fb ? `<a class="link-btn" href="${esc(fb)}" target="_blank" rel="noopener noreferrer">Facebook Link</a>` : `<span class="link-btn none">No Facebook link</span>`}
+            ${tt ? `<a class="link-btn" href="${esc(tt)}" target="_blank" rel="noopener noreferrer">TikTok Link</a>` : `<span class="link-btn none">No TikTok link</span>`}
+          </div>
+        </section>
+
+        ${k.remarks ? `
+        <section class="detail-section">
+          <h3>Remarks</h3>
+          <div class="remarks">${esc(k.remarks)}</div>
+        </section>` : ""}
+      `;
+
+      const backdrop = document.getElementById("detailBackdrop");
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+      document.getElementById("detailModal").scrollTop = 0;
+      document.getElementById("detailClose").focus();
+    }
+
+    function closeDetail() {
+      const backdrop = document.getElementById("detailBackdrop");
+      if (!backdrop.classList.contains("open")) return;
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+      lastFocused = null;
+    }
+
+    /* ---------- Events ---------- */
     document.getElementById("searchInput").addEventListener("input", renderKols);
     document.getElementById("typeFilter").addEventListener("change", renderKols);
     document.getElementById("nicheFilter").addEventListener("change", renderKols);
     document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
+
+    document.getElementById("kolGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".btn-detail");
+      if (btn) openDetail(Number(btn.dataset.index));
+    });
+    document.getElementById("detailClose").addEventListener("click", closeDetail);
+    document.getElementById("detailBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "detailBackdrop") closeDetail();
+    });
+    document.addEventListener("keydown", (e) => {
+      const open = document.getElementById("detailBackdrop").classList.contains("open");
+      if (!open) return;
+      if (e.key === "Escape") { closeDetail(); return; }
+      if (e.key === "Tab") {
+        const f = [...document.getElementById("detailModal").querySelectorAll("a[href], button")];
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
 
     loadSheetData();
   </script>
