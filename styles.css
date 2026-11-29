@@ -21,99 +21,6 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Myanmar", "Myanmar Text", Padauk, sans-serif;
 }
 
-/* ---------- User Guide Section ---------- */
-.guide-section {
-  margin-top: 36px;
-}
-
-.guide-box {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-
-.guide-summary {
-  list-style: none;
-  cursor: pointer;
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-weight: 700;
-  color: var(--primary-dark);
-  background: var(--surface-tint, #f8faff);
-}
-
-.guide-summary::-webkit-details-marker {
-  display: none;
-}
-
-.guide-hint {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--primary);
-  background: var(--blue-soft);
-  padding: 4px 10px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.guide-content {
-  padding: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.guide-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.guide-card {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.guide-card h3 {
-  font-size: 1rem;
-  color: var(--primary-dark);
-  margin-bottom: 10px;
-}
-
-.guide-card ul {
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 0.9rem;
-  color: var(--text);
-}
-
-.guide-note {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-  font-size: 0.88rem;
-}
-
-@media (max-width: 720px) {
-  .guide-summary {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .guide-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -465,6 +372,10 @@ header::before {
   animation: fadeIn 0.18s ease-out;
 }
 
+.backdrop.top-layer {
+  z-index: 70;
+}
+
 .modal {
   background: var(--surface);
   border-radius: 22px;
@@ -617,6 +528,49 @@ header::before {
   overflow-wrap: anywhere;
 }
 
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-edit {
+  background: var(--blue-soft);
+  color: var(--primary-dark);
+  border: 1.5px solid rgba(20, 60, 140, 0.25);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-edit:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.btn-delete {
+  background: #fdeeee;
+  color: var(--red-dark);
+  border: 1.5px solid rgba(217, 28, 36, 0.28);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-delete:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
 .form-modal {
   background: var(--surface);
   border-radius: 22px;
@@ -749,6 +703,134 @@ header::before {
   border: 1px solid #c9d4ea;
 }
 
+/* ---------- Funny Passcode Pop-up Modal ---------- */
+.auth-modal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  box-shadow: var(--shadow-lg);
+  animation: popIn 0.22s ease-out;
+  padding: 28px 26px 26px;
+  text-align: center;
+}
+
+.auth-emoji {
+  font-size: 2.4rem;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.auth-modal h2 {
+  font-size: 1.32rem;
+  color: var(--primary-dark);
+  margin: 0 28px 6px;
+}
+
+.auth-sub {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--gold-ink);
+  background: var(--gold-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.auth-target {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.auth-modal .form-group {
+  text-align: left;
+}
+
+/* ---------- User Guide Section ---------- */
+.guide-section {
+  margin-top: 36px;
+}
+
+.guide-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.guide-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  background: var(--surface-tint);
+}
+
+.guide-summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-hint {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--blue-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.guide-content {
+  padding: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.guide-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.guide-card h3 {
+  font-size: 1rem;
+  color: var(--primary-dark);
+  margin-bottom: 10px;
+}
+
+.guide-card ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.guide-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: 0.88rem;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -774,7 +856,6 @@ header::before {
     order: -1;
   }
   .controls .btn-primary {
-    grid-template-columns: 1fr;
     grid-column: 1 / -1;
   }
 }
@@ -856,7 +937,8 @@ header::before {
     grid-template-columns: 120px minmax(0, 1fr);
   }
 
-  .form-modal {
+  .form-modal,
+  .auth-modal {
     max-width: none;
     max-height: 92vh;
     border-radius: 22px 22px 0 0;
@@ -864,6 +946,14 @@ header::before {
     padding: 22px 18px 28px;
   }
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .guide-grid {
     grid-template-columns: 1fr;
   }
 }
