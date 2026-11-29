@@ -1,8 +1,14 @@
-
 let allKols = [];
 let visibleKols = [];
 let lastFocused = null;
-let activeModal = null; // 'detail' | 'add'
+let activeModal = null; // 'detail' | 'add' | 'auth'
+
+// Add vs Edit mode state
+let formMode = "add"; // 'add' | 'edit'
+let editingKol = null;
+
+// Pending passcode action state
+let pendingAuthAction = null; // { type: 'edit' | 'delete', kol, data } | null
 
 /* ---------- Helpers ---------- */
 function esc(s) {
@@ -87,7 +93,6 @@ async function loadSheetData() {
   const refreshBtn = document.getElementById("refreshBtn");
 
   closeDetail();
-
   refreshBtn.disabled = true;
   refreshBtn.textContent = "Refreshing...";
   document.getElementById("resultCount").textContent = "";
@@ -106,7 +111,8 @@ async function loadSheetData() {
 
     const parsed = [];
 
-    for (const c of rows) {
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const c = rows[rIdx];
       const getVal = (idx) =>
         c[idx] !== undefined ? String(c[idx]).trim() : "";
 
@@ -117,7 +123,10 @@ async function loadSheetData() {
         continue;
       }
 
+      const rawImageUrl = getVal(12);
+
       parsed.push({
+        rowIndex: rIdx + 1, // 1-based row number in Google Sheet
         no: getVal(0),
         name,
         type,
@@ -130,7 +139,8 @@ async function loadSheetData() {
         fbLink: getVal(9),
         ttLink: getVal(10),
         phone: getVal(11),
-        imageUrl: normalizeDriveUrl(getVal(12)),
+        rawImageUrl,
+        imageUrl: normalizeDriveUrl(rawImageUrl),
         decision: getVal(13) || "Pending Review",
         remarks: getVal(14)
       });
@@ -352,6 +362,11 @@ function openDetail(index) {
         <div class="remarks">${esc(k.remarks)}</div>
       </section>
     ` : ""}
+
+    <div class="detail-actions">
+      <button type="button" class="btn-edit" id="detailEditBtn" data-index="${index}">Edit Influencer</button>
+      <button type="button" class="btn-delete" id="detailDeleteBtn" data-index="${index}">Delete</button>
+    </div>
   `;
 
   const backdrop = document.getElementById("detailBackdrop");
@@ -385,27 +400,75 @@ function closeDetail() {
   }
 }
 
-/* ---------- Add Influencer modal ---------- */
+/* ---------- Add / Edit Influencer modal ---------- */
+function resetFormFeedback() {
+  const feedback = document.getElementById("formFeedback");
+  feedback.className = "form-feedback";
+  feedback.textContent = "";
+}
+
 function openAddForm() {
+  formMode = "add";
+  editingKol = null;
   lastFocused = document.activeElement;
   activeModal = "add";
 
   const form = document.getElementById("addForm");
   form.reset();
+  resetFormFeedback();
 
-  const feedback = document.getElementById("formFeedback");
-  feedback.className = "form-feedback";
-  feedback.textContent = "";
-
+  document.getElementById("addTitle").textContent = "Add New Influencer";
+  document.getElementById("addSub").textContent =
+    "Submit a candidate to the KOL Master List. The directory refreshes after a successful submit.";
+  document.getElementById("addSubmit").textContent = "Submit Influencer";
   document.getElementById("addSubmit").disabled = false;
 
   const backdrop = document.getElementById("addBackdrop");
-
   backdrop.classList.add("open");
   backdrop.setAttribute("aria-hidden", "false");
-
   document.body.classList.add("modal-open");
+  document.getElementById("addModal").scrollTop = 0;
+  document.getElementById("fName").focus();
+}
 
+function openEditForm(index) {
+  const k = visibleKols[index];
+  if (!k) return;
+
+  formMode = "edit";
+  editingKol = k;
+  lastFocused = document.activeElement;
+  activeModal = "add";
+
+  const form = document.getElementById("addForm");
+  form.reset();
+  resetFormFeedback();
+
+  document.getElementById("fName").value = k.name || "";
+  document.getElementById("fType").value = k.type || "";
+  document.getElementById("fNiche").value = k.niche || "";
+  document.getElementById("fFbFollowers").value = k.fbFollowers || "";
+  document.getElementById("fTtFollowers").value = k.ttFollowers || "";
+  document.getElementById("fRate").value = k.rate === "TBC" ? "" : (k.rate || "");
+  document.getElementById("fStatus").value = k.status === "N/A" ? "" : (k.status || "");
+  document.getElementById("fSlot").value = k.slot === "TBC" ? "" : (k.slot || "");
+  document.getElementById("fFbLink").value = k.fbLink || "";
+  document.getElementById("fTtLink").value = k.ttLink || "";
+  document.getElementById("fPhone").value = k.phone || "";
+  document.getElementById("fImage").value = k.rawImageUrl || k.imageUrl || "";
+  document.getElementById("fDecision").value = k.decision === "Pending Review" ? "" : (k.decision || "");
+  document.getElementById("fRemarks").value = k.remarks || "";
+
+  document.getElementById("addTitle").textContent = `Edit Influencer — ${k.name}`;
+  document.getElementById("addSub").textContent =
+    "Update record details. Marketing team keyword passcode is required to save changes.";
+  document.getElementById("addSubmit").textContent = "Save Changes";
+  document.getElementById("addSubmit").disabled = false;
+
+  const backdrop = document.getElementById("addBackdrop");
+  backdrop.classList.add("open");
+  backdrop.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
   document.getElementById("addModal").scrollTop = 0;
   document.getElementById("fName").focus();
 }
@@ -417,6 +480,8 @@ function closeAddForm() {
 
   backdrop.classList.remove("open");
   backdrop.setAttribute("aria-hidden", "true");
+  formMode = "add";
+  editingKol = null;
 
   if (activeModal === "add") {
     document.body.classList.remove("modal-open");
@@ -432,25 +497,13 @@ function closeAddForm() {
 
 function showFormFeedback(type, message) {
   const el = document.getElementById("formFeedback");
-
   el.className = "form-feedback show " + type;
   el.textContent = message;
 }
 
-/* ---------- Submit Influencer ---------- */
-async function submitInfluencer(e) {
-  e.preventDefault();
-
-  const name = document.getElementById("fName").value.trim();
-
-  if (!name) {
-    showFormFeedback("error", "Influencer Name is required.");
-    document.getElementById("fName").focus();
-    return;
-  }
-
-  const payload = {
-    name,
+function collectFormData() {
+  return {
+    name: document.getElementById("fName").value.trim(),
     type: document.getElementById("fType").value.trim(),
     niche: document.getElementById("fNiche").value.trim(),
     fbFollowers: document.getElementById("fFbFollowers").value.trim(),
@@ -465,43 +518,157 @@ async function submitInfluencer(e) {
     decision: document.getElementById("fDecision").value.trim(),
     remarks: document.getElementById("fRemarks").value.trim()
   };
+}
+
+/* ---------- Funny Passcode Pop-up Modal ---------- */
+function openAuthModal(actionObj) {
+  pendingAuthAction = actionObj;
+  activeModal = "auth";
+
+  document.getElementById("authForm").reset();
+  const fb = document.getElementById("authFeedback");
+  fb.className = "form-feedback";
+  fb.textContent = "";
+
+  const label = actionObj.type === "delete" ? "Delete" : "Edit";
+  document.getElementById("authTargetInfo").textContent =
+    `Action: ${label} "${actionObj.kol.name}"`;
+  document.getElementById("authConfirmBtn").textContent =
+    actionObj.type === "delete" ? "Confirm Delete" : "Save Changes";
+  document.getElementById("authConfirmBtn").disabled = false;
+
+  const backdrop = document.getElementById("authBackdrop");
+  backdrop.classList.add("open", "top-layer");
+  backdrop.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  document.getElementById("authPasscodeInput").focus();
+}
+
+function closeAuthModal() {
+  const backdrop = document.getElementById("authBackdrop");
+  if (!backdrop.classList.contains("open")) return;
+
+  backdrop.classList.remove("open", "top-layer");
+  backdrop.setAttribute("aria-hidden", "true");
+  pendingAuthAction = null;
+
+  if (activeModal === "auth") {
+    activeModal = document.getElementById("addBackdrop").classList.contains("open")
+      ? "add"
+      : (document.getElementById("detailBackdrop").classList.contains("open") ? "detail" : null);
+    if (!activeModal) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+}
+
+function showAuthFeedback(type, message) {
+  const el = document.getElementById("authFeedback");
+  el.className = "form-feedback show " + type;
+  el.textContent = message;
+}
+
+async function sendMutation(requestBody) {
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(requestBody)
+  });
+  return await res.json();
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  if (!pendingAuthAction) return;
+
+  const passcode = document.getElementById("authPasscodeInput").value.trim();
+  if (!passcode) {
+    showAuthFeedback("error", "Please enter the marketing team keyword! 🤪");
+    document.getElementById("authPasscodeInput").focus();
+    return;
+  }
+
+  const confirmBtn = document.getElementById("authConfirmBtn");
+  confirmBtn.disabled = true;
+  showAuthFeedback("loading", "Checking marketing team keyword…");
+
+  const { type, kol, data } = pendingAuthAction;
+  const body = {
+    action: type,
+    passcode,
+    rowIndex: kol.rowIndex,
+    originalName: kol.name
+  };
+  if (type === "edit") {
+    body.data = data;
+  }
+
+  try {
+    const result = await sendMutation(body);
+
+    if (result.status === "success") {
+      showAuthFeedback(
+        "success",
+        type === "delete"
+          ? "Deleted successfully! Refreshing directory…"
+          : "Updated successfully! Refreshing directory…"
+      );
+      setTimeout(() => {
+        closeAuthModal();
+        closeAddForm();
+        closeDetail();
+        loadSheetData();
+      }, 900);
+    } else {
+      throw new Error(result.message || "Wrong passcode! Are you really a marketer? 🤪");
+    }
+  } catch (err) {
+    console.error(err);
+    showAuthFeedback("error", err.message || "Action failed. Check passcode or connection.");
+    confirmBtn.disabled = false;
+  }
+}
+
+/* ---------- Submit Influencer (Add or Trigger Auth for Edit) ---------- */
+async function submitInfluencer(e) {
+  e.preventDefault();
+  const data = collectFormData();
+
+  if (!data.name) {
+    showFormFeedback("error", "Influencer Name is required.");
+    document.getElementById("fName").focus();
+    return;
+  }
+
+  if (formMode === "edit" && editingKol) {
+    openAuthModal({
+      type: "edit",
+      kol: editingKol,
+      data
+    });
+    return;
+  }
 
   const submitBtn = document.getElementById("addSubmit");
-
   submitBtn.disabled = true;
-
   showFormFeedback("loading", "Submitting influencer…");
 
   try {
-    // no-cors: Apps Script web apps may block CORS.
-    // Response body cannot be read in no-cors mode.
     await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       mode: "no-cors",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify(payload)
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "add", data })
     });
 
-    showFormFeedback(
-      "success",
-      "Submitted successfully. Refreshing directory…"
-    );
-
+    showFormFeedback("success", "Submitted successfully. Refreshing directory…");
     setTimeout(() => {
       closeAddForm();
       loadSheetData();
     }, 1200);
-
   } catch (err) {
     console.error(err);
-
-    showFormFeedback(
-      "error",
-      "Submission failed. Check your connection and try again."
-    );
-
+    showFormFeedback("error", "Submission failed. Check your connection and try again.");
     submitBtn.disabled = false;
   }
 }
@@ -522,9 +689,30 @@ document.getElementById("refreshBtn")
 document.getElementById("kolGrid")
   .addEventListener("click", (e) => {
     const btn = e.target.closest(".btn-detail");
-
     if (btn) {
       openDetail(Number(btn.dataset.index));
+    }
+  });
+
+document.getElementById("detailContent")
+  .addEventListener("click", (e) => {
+    const editBtn = e.target.closest("#detailEditBtn");
+    if (editBtn) {
+      const idx = Number(editBtn.dataset.index);
+      const backdrop = document.getElementById("detailBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+      openEditForm(idx);
+      return;
+    }
+
+    const delBtn = e.target.closest("#detailDeleteBtn");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.index);
+      const kol = visibleKols[idx];
+      if (kol) {
+        openAuthModal({ type: "delete", kol });
+      }
     }
   });
 
@@ -557,15 +745,32 @@ document.getElementById("addBackdrop")
 document.getElementById("addForm")
   .addEventListener("submit", submitInfluencer);
 
+document.getElementById("authClose")
+  .addEventListener("click", closeAuthModal);
+
+document.getElementById("authCancel")
+  .addEventListener("click", closeAuthModal);
+
+document.getElementById("authBackdrop")
+  .addEventListener("click", (e) => {
+    if (e.target.id === "authBackdrop") {
+      closeAuthModal();
+    }
+  });
+
+document.getElementById("authForm")
+  .addEventListener("submit", handleAuthSubmit);
+
 /* ---------- Keyboard events ---------- */
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (activeModal === "detail") {
-      closeDetail();
+    if (activeModal === "auth") {
+      closeAuthModal();
     } else if (activeModal === "add") {
       closeAddForm();
+    } else if (activeModal === "detail") {
+      closeDetail();
     }
-
     return;
   }
 
