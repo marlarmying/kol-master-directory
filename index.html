@@ -40,7 +40,59 @@
       <div id="statusMsg" class="status-msg">Loading KOL data...</div>
     </div>
   </main>
+<section class="guide-section" aria-label="User Guide and System Overview">
+      <details class="guide-box">
+        <summary class="guide-summary">
+          <span>User Guide — System Overview &amp; How to Use (စနစ်လုပ်ဆောင်ပုံ နှင့် အသုံးပြုနည်း)</span>
+          <span class="guide-hint">Click to expand / ဖွင့်ကြည့်ရန်</span>
+        </summary>
 
+        <div class="guide-content">
+          <div class="guide-grid">
+            <article class="guide-card">
+              <h3>1. How System &amp; Backend Work (စနစ် နှင့် Backend အလုပ်လုပ်ပုံ)</h3>
+              <ul>
+                <li>
+                  <strong>Live Read (CSV Feed / Sheet မှ တိုက်ရိုက်ဖတ်ခြင်း):</strong>
+                  The directory fetches published CSV data from the <em>KOL Master List</em> Google Sheet and renders cards, search, and filters live. / Google Sheet မှ Publish လုပ်ထားသော CSV data ကို တိုက်ရိုက်ဆွဲဖတ်ပြီး Card များနှင့် Filter များအဖြစ် ပြသပေးပါသည်။
+                </li>
+                <li>
+                  <strong>Live Write (Apps Script / Sheet ထဲသို့ ထည့်သွင်းခြင်း):</strong>
+                  Submitting the <em>+ Add Influencer</em> form sends JSON data via POST to the Google Apps Script Web App, which writes the entry starting from Column B to Column O. / <em>+ Add Influencer</em> form မှ ဖြည့်သွင်းလိုက်သော data ကို Google Apps Script Web App မှတစ်ဆင့် Sheet ၏ Column B မှ O အထိ အစဉ်လိုက် ထည့်သွင်းပေးပါသည်။
+                </li>
+                <li>
+                  <strong>Auto Refresh (အလိုအလျောက် ပြန်လည်ဆွဲတင်ခြင်း):</strong>
+                  After a successful submission, the directory refreshes automatically so new entries appear on the page. / Submit အောင်မြင်ပြီးနောက် စာရင်းအသစ်များ ပေါ်လာစေရန် Directory ကို အလိုအလျောက် ပြန်လည် Refresh လုပ်ပေးပါသည်။
+                </li>
+              </ul>
+            </article>
+
+            <article class="guide-card">
+              <h3>2. How to Use the Directory (Directory အသုံးပြုနည်း)</h3>
+              <ul>
+                <li>
+                  <strong>Search &amp; Filter (ရှာဖွေခြင်း နှင့် ခွဲခြားကြည့်ရှုခြင်း):</strong>
+                  Search by name, niche, status, or decision, or filter by <em>All Influencer Types</em> and <em>All Niches</em>. / နာမည်၊ Niche၊ Status၊ Decision တို့ဖြင့် ရှာဖွေနိုင်သလို Type နှင့် Niche filter များဖြင့်လည်း ခွဲခြားကြည့်ရှုနိုင်ပါသည်။
+                </li>
+                <li>
+                  <strong>View Details (အသေးစိတ်ကြည့်ရှုခြင်း):</strong>
+                  Click <em>See More Detail</em> on any card to inspect rate, followers, outreach status, management decision, shooting slot, contact links, and remarks. / Card တစ်ခုချင်းစီရှိ <em>See More Detail</em> ကို နှိပ်၍ Rate၊ Followers၊ Status၊ Decision၊ Shooting Slot၊ Contact Link များနှင့် Remarks များကို ကြည့်ရှုနိုင်ပါသည်။
+                </li>
+                <li>
+                  <strong>Add Influencer (Influencer အသစ်ထည့်ခြင်း):</strong>
+                  Click <em>+ Add Influencer</em>, fill out the fields (<em>Influencer Name</em> is required), and click <em>Submit Influencer</em>. / <em>+ Add Influencer</em> ကို နှိပ်၍ အချက်အလက်များ ဖြည့်သွင်းပါ (<em>Influencer Name</em> မဖြစ်မနေ ဖြည့်ရပါမည်)၊ ပြီးလျှင် <em>Submit Influencer</em> ကို နှိပ်ပါ။
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <p class="guide-note">
+            <strong>Note / သတိပြုရန်:</strong> Because data syncs live with Google Sheets, loading or updates after submitting may take a few seconds. Click <strong>Refresh Data</strong> if you want to pull the latest changes manually. / Google Sheet နှင့် Live ချိတ်ဆက်ထားသောကြောင့် ဖွင့်ချိန်နှင့် Submit ပြီးချိန်တွင် စက္ကန့်အနည်းငယ် ကြာနိုင်ပါသည်။ နောက်ဆုံးရ Data အသစ်ကို ကိုယ်တိုင်ပြန်ဆွဲလိုပါက <strong>Refresh Data</strong> ကို နှိပ်ပါ။
+          </p>
+        </div>
+      </details>
+    </section>
+  
   <!-- Detail modal -->
   <div class="backdrop" id="detailBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailName" id="detailModal">
