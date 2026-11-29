@@ -585,18 +585,66 @@
   </div>
 
   <script>
-    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAEE9cq4Z1cmAIlElVZI66XwjSAmeV1Ri82myq3X85sE4UCNdApjErWfWVg4dnburiUew5O2J01LdO/pub?gid=1918872592&single=true&output=csv";
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxQEsvaYH56oZTNRMYWCUej4nhne96k_k6k_QEcUV-P92RdBhV7Ktt0Zb5nfG71K0uG8A/exec";
+   /* ---------- Add Form Handler ---------- */
+    const addForm = document.getElementById("addForm");
+    const formFeedback = document.getElementById("formFeedback");
 
-    // Inline placeholder (the old via.placeholder.com host is no longer reliable)
-    const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="420" viewBox="0 0 400 420">' +
-      '<rect width="400" height="420" fill="#eef2f9"/>' +
-      '<circle cx="200" cy="165" r="56" fill="#c9d4ea"/>' +
-      '<path d="M80 380c0-66 54-108 120-108s120 42 120 108z" fill="#c9d4ea"/>' +
-      '<text x="200" y="408" font-family="sans-serif" font-size="14" fill="#7b88a3" text-anchor="middle">No profile image</text>' +
-      '</svg>'
-    );
+    addForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById("addSubmit");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      formFeedback.className = "form-feedback show loading";
+      formFeedback.textContent = "Saving to Google Sheet...";
+
+      const payload = {
+        name: document.getElementById("fName").value.trim(),
+        type: document.getElementById("fType").value.trim(),
+        niche: document.getElementById("fNiche").value.trim(),
+        fbFollowers: document.getElementById("fFbFollowers").value.trim(),
+        ttFollowers: document.getElementById("fTtFollowers").value.trim(),
+        rate: document.getElementById("fRate").value.trim(),
+        status: document.getElementById("fStatus").value.trim(),
+        slot: document.getElementById("fSlot").value.trim(),
+        fbLink: document.getElementById("fFbLink").value.trim(),
+        ttLink: document.getElementById("fTtLink").value.trim(),
+        phone: document.getElementById("fPhone").value.trim(),
+        imageUrl: document.getElementById("fImage").value.trim(),
+        decision: document.getElementById("fDecision").value.trim(),
+        remarks: document.getElementById("fRemarks").value.trim()
+      };
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+
+        if (result.status === "success") {
+          formFeedback.className = "form-feedback show success";
+          formFeedback.textContent = "Influencer added successfully!";
+          addForm.reset();
+          setTimeout(() => {
+            closeAddModal();
+            loadSheetData();
+          }, 1200);
+        } else {
+          throw new Error(result.message || "Submission failed");
+        }
+      } catch (err) {
+        console.error(err);
+        formFeedback.className = "form-feedback show error";
+        formFeedback.textContent = "Error: " + err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Influencer";
+      }
+    });
     let allKols = [];
     let visibleKols = [];
     let lastFocused = null;
