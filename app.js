@@ -1,259 +1,504 @@
-const SHEET_ID = "1jWs4cUaCZCF3kT48K11jZcAsIht8cDOlwzhpp-R05IA";
-const SHEET_GID = "0";
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx_REPLACE_WITH_YOUR_DEPLOYMENT_ID/exec";
+let allKols = [];
+let visibleKols = [];
+let lastFocused = null;
+let activeModal = null; // 'detail' | 'add' | 'auth'
 
-let kolRecords = [];
-let pendingAuthAction = null;
-let editingRecord = null;
+// Add vs Edit mode state
+let formMode = "add"; // 'add' | 'edit'
+let editingKol = null;
+
+// Pending passcode action state
+let pendingAuthAction = null; // { type: 'edit' | 'delete', kol, data } | null
 
 /* ---------- Helpers ---------- */
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
 }
 
-function getInitials(name) {
-  const parts = String(name || "?").trim().split(/\s+/);
-  return parts.slice(0, 2).map(p => p[0] || "").join("").toUpperCase() || "?";
+function safeUrl(u) {
+  const v = String(u || "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^(www\.|[\w-]+\.[a-z]{2,})/i.test(v)) return "https://" + v;
+  return "";
 }
 
-function showFeedback(elId, type, message) {
-  const el = document.getElementById(elId);
-  el.className = `feedback ${type}`;
-  el.textContent = message;
-  el.classList.remove("hidden");
+/* ---------- CSV parser ---------- */
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let val = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        val += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        val += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(val.trim());
+        val = "";
+      } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+        row.push(val.trim());
+        rows.push(row);
+        row = [];
+        val = "";
+        if (ch === "\r") i++;
+      } else {
+        val += ch;
+      }
+    }
+  }
+
+  if (val.length || row.length) {
+    row.push(val.trim());
+    rows.push(row);
+  }
+
+  return rows;
 }
 
-function hideFeedback(elId) {
-  const el = document.getElementById(elId);
-  el.className = "feedback hidden";
-  el.textContent = "";
+/* ---------- Google Drive image normalization ---------- */
+function normalizeDriveUrl(url) {
+  if (!url) return FALLBACK_IMG;
+
+  const clean = String(url).trim();
+  const match =
+    clean.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+    clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+
+  if (match && match[1]) {
+    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800`;
+  }
+
+  return clean.startsWith("http") ? clean : FALLBACK_IMG;
 }
 
-/* ---------- Fetch & Parse Google Sheet GViz JSON ---------- */
+/* ---------- Data loading ---------- */
 async function loadSheetData() {
-  const syncEl = document.getElementById("syncStatus");
-  syncEl.textContent = "Syncing with Google Sheet…";
+  const gridEl = document.getElementById("kolGrid");
+  const refreshBtn = document.getElementById("refreshBtn");
 
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${SHEET_GID}&tqx=out:json&t=${Date.now()}`;
+  closeDetail();
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "Refreshing...";
+  document.getElementById("resultCount").textContent = "";
+
+  gridEl.innerHTML =
+    `<div id="statusMsg" class="status-msg">Loading KOL data...</div>`;
 
   try {
-    const res = await fetch(url);
-    const rawText = await res.text();
-    const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?$/);
-    if (!jsonMatch) throw new Error("Unable to parse Google Sheet response");
+    const separator = CSV_URL.includes("?") ? "&" : "?";
+    const res = await fetch(`${CSV_URL}${separator}_=${Date.now()}`);
 
-    const parsed = JSON.parse(jsonMatch[1]);
-    const rows = parsed.table?.rows || [];
+    if (!res.ok) throw new Error("Failed to fetch CSV data");
 
-    kolRecords = rows
-      .map((row, idx) => {
-        const c = row.c || [];
-        const val = (i) => (c[i] && c[i].v !== null && c[i].v !== undefined ? String(c[i].v).trim() : "");
-        return {
-          rowIndex: idx + 2,
-          no: val(0),
-          name: val(1),
-          type: val(2),
-          niche: val(3),
-          fbFollowers: val(4),
-          ttFollowers: val(5),
-          rate: val(6),
-          status: val(7) || "Not Contacted Yet",
-          slot: val(8) || "TBC",
-          fbLink: val(9),
-          ttLink: val(10),
-          phone: val(11),
-          imageUrl: val(12),
-          decision: val(13) || "Pending Review",
-          remarks: val(14),
-          updatedBy: val(15),
-          updatedAt: val(16)
-        };
-      })
-      .filter(item => item.name !== "");
+    const csvText = await res.text();
+    const rows = parseCSV(csvText);
 
-    populateFilters();
-    renderCards();
-    syncEl.textContent = `Synced just now (${kolRecords.length} records)`;
+    const parsed = [];
+
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const c = rows[rIdx];
+      const getVal = (idx) =>
+        c[idx] !== undefined ? String(c[idx]).trim() : "";
+
+      const name = getVal(1);
+      const type = getVal(2);
+
+      if (!name || !type || name.toLowerCase().includes("influencer name")) {
+        continue;
+      }
+
+      const rawImageUrl = getVal(12);
+
+      parsed.push({
+        rowIndex: rIdx + 1, // 1-based row number in Google Sheet
+        no: getVal(0),
+        name,
+        type,
+        niche: getVal(3),
+        fbFollowers: getVal(4),
+        ttFollowers: getVal(5),
+        rate: getVal(6) || "TBC",
+        status: getVal(7) || "N/A",
+        slot: getVal(8) || "TBC",
+        fbLink: getVal(9),
+        ttLink: getVal(10),
+        phone: getVal(11),
+        rawImageUrl,
+        imageUrl: normalizeDriveUrl(rawImageUrl),
+        decision: getVal(13) || "Pending Review",
+        remarks: getVal(14)
+      });
+    }
+
+    allKols = parsed;
+    populateFilters(parsed);
+    renderKols();
+
+    if (!parsed.length) {
+      gridEl.innerHTML =
+        `<div class="status-msg">No valid KOL data found in the sheet.</div>`;
+    }
+
   } catch (err) {
     console.error(err);
-    syncEl.textContent = "Sync error — check Sheet sharing/ID";
+
+    gridEl.innerHTML =
+      `<div class="status-msg error">
+        Unable to fetch data. Check your connection and select Refresh Data.
+      </div>`;
+
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = "Refresh Data";
   }
 }
 
-function populateFilters() {
-  const fillSelect = (id, values, defaultLabel) => {
-    const select = document.getElementById(id);
-    const current = select.value;
-    const unique = [...new Set(values.filter(Boolean))].sort();
-    select.innerHTML = `<option value="">${defaultLabel}</option>` +
-      unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
-    if (unique.includes(current)) select.value = current;
-  };
+/* ---------- Populate filters ---------- */
+function populateFilters(items) {
+  const typeSel = document.getElementById("typeFilter");
+  const nicheSel = document.getElementById("nicheFilter");
 
-  fillSelect("typeFilter", kolRecords.map(r => r.type), "All Types");
-  fillSelect("statusFilter", kolRecords.map(r => r.status), "All Statuses");
-  fillSelect("decisionFilter", kolRecords.map(r => r.decision), "All Decisions");
+  const prevType = typeSel.value;
+  const prevNiche = nicheSel.value;
+
+  const types = [...new Set(items.map(i => i.type).filter(Boolean))];
+  const niches = [...new Set(items.map(i => i.niche).filter(Boolean))];
+
+  typeSel.innerHTML =
+    `<option value="">All Influencer Types</option>` +
+    types.map(t =>
+      `<option value="${esc(t)}">${esc(t)}</option>`
+    ).join("");
+
+  nicheSel.innerHTML =
+    `<option value="">All Niches</option>` +
+    niches.map(n =>
+      `<option value="${esc(n)}">${esc(n)}</option>`
+    ).join("");
+
+  if (types.includes(prevType)) typeSel.value = prevType;
+  if (niches.includes(prevNiche)) nicheSel.value = prevNiche;
 }
 
-function getFilteredRecords() {
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-  const typeVal = document.getElementById("typeFilter").value;
-  const statusVal = document.getElementById("statusFilter").value;
-  const decisionVal = document.getElementById("decisionFilter").value;
+/* ---------- Main card grid ---------- */
+function renderKols() {
+  const q = document.getElementById("searchInput").value.toLowerCase().trim();
+  const selectedType = document.getElementById("typeFilter").value;
+  const selectedNiche = document.getElementById("nicheFilter").value;
 
-  return kolRecords.filter(r => {
-    if (typeVal && r.type !== typeVal) return false;
-    if (statusVal && r.status !== statusVal) return false;
-    if (decisionVal && r.decision !== decisionVal) return false;
-    if (!q) return true;
-    return [r.name, r.niche, r.type, r.phone, r.updatedBy, r.remarks]
-      .some(field => String(field || "").toLowerCase().includes(q));
+  const filtered = allKols.filter(item => {
+    const matchType = !selectedType || item.type === selectedType;
+    const matchNiche = !selectedNiche || item.niche === selectedNiche;
+
+    const matchQuery = !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.niche.toLowerCase().includes(q) ||
+      item.status.toLowerCase().includes(q) ||
+      item.decision.toLowerCase().includes(q);
+
+    return matchType && matchNiche && matchQuery;
   });
-}
 
-function renderCards() {
-  const grid = document.getElementById("kolGrid");
-  const filtered = getFilteredRecords();
+  visibleKols = filtered;
 
-  document.getElementById("totalCount").textContent = String(kolRecords.length);
-  document.getElementById("filteredCount").textContent = String(filtered.length);
+  const gridEl = document.getElementById("kolGrid");
+  const countEl = document.getElementById("resultCount");
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="stat-pill">No matching KOL records found.</div>`;
+  countEl.textContent = allKols.length
+    ? `Showing ${filtered.length} of ${allKols.length} influencers`
+    : "";
+
+  if (!filtered.length) {
+    gridEl.innerHTML =
+      `<div class="status-msg">No matching influencers found.</div>`;
     return;
   }
 
-  grid.innerHTML = filtered.map((kol) => {
-    const avatarHtml = kol.imageUrl
-      ? `<img class="avatar" src="${escapeHtml(kol.imageUrl)}" alt="${escapeHtml(kol.name)}" onerror="this.outerHTML='<div class=\\'avatar\\'>${escapeHtml(getInitials(kol.name))}</div>'" />`
-      : `<div class="avatar">${escapeHtml(getInitials(kol.name))}</div>`;
+  gridEl.innerHTML = filtered.map((k, i) => `
+    <article class="card">
+      <div class="card-photo">
+        <img
+          src="${esc(k.imageUrl)}"
+          alt="${esc(k.name)}"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+          onerror="this.onerror=null;this.src=FALLBACK_IMG"
+        />
+      </div>
 
-    const lastUpdatedText = kol.updatedBy
-      ? `Last updated by <strong>${escapeHtml(kol.updatedBy)}</strong>${kol.updatedAt ? ` · ${escapeHtml(kol.updatedAt)}` : ""}`
-      : `Last updated: <strong>Not recorded yet</strong>`;
-
-    return `
-      <article class="kol-card" data-row="${kol.rowIndex}">
-        <div>
-          <div class="card-top">
-            ${avatarHtml}
-            <div>
-              <div class="kol-name">${escapeHtml(kol.name)}</div>
-              <div class="kol-meta">${escapeHtml(kol.type || "General")} · ${escapeHtml(kol.niche || "No Niche")}</div>
-            </div>
-          </div>
-
-          <div class="badge-row" style="margin-top: 10px;">
-            <span class="badge status">${escapeHtml(kol.status)}</span>
-            <span class="badge">${escapeHtml(kol.decision)}</span>
-          </div>
-
-          <div class="metrics-list" style="margin-top: 10px;">
-            <div>FB: <strong>${escapeHtml(kol.fbFollowers || "-")}</strong> · TT: <strong>${escapeHtml(kol.ttFollowers || "-")}</strong></div>
-            <div>Est. Rate: <strong>${escapeHtml(kol.rate || "-")}</strong></div>
-            <div>Slot: <strong>${escapeHtml(kol.slot)}</strong></div>
-          </div>
+      <div class="card-body">
+        <div class="badges">
+          <span class="badge">${esc(k.type)}</span>
+          ${k.niche
+            ? `<span class="badge niche">${esc(k.niche)}</span>`
+            : ""}
         </div>
 
-        <div>
-          <div class="last-updated-box">${lastUpdatedText}</div>
-          <div class="card-actions">
-            <button type="button" class="btn-ghost" onclick="openDetailByRow(${kol.rowIndex})">Details</button>
-            <button type="button" class="btn-ghost" onclick="requestEditByRow(${kol.rowIndex})">Edit</button>
-            <button type="button" class="btn-danger" onclick="requestDeleteByRow(${kol.rowIndex})">Delete</button>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
+        <h2 class="name">${esc(k.name)}</h2>
+
+        <button
+          type="button"
+          class="btn-detail"
+          data-index="${i}"
+          aria-label="See more detail about ${esc(k.name)}"
+        >
+          See More Detail
+        </button>
+      </div>
+    </article>
+  `).join("");
 }
 
-/* ---------- Detail Modal ---------- */
-window.openDetailByRow = function(rowIndex) {
-  const kol = kolRecords.find(r => r.rowIndex === rowIndex);
-  if (!kol) return;
+/* ---------- Detail modal ---------- */
+function row(label, value, cls) {
+  const has =
+    value &&
+    String(value).trim() &&
+    String(value).trim() !== "-";
 
-  const linksHtml = [
-    kol.fbLink ? `<a href="${escapeHtml(kol.fbLink)}" target="_blank" rel="noopener">Facebook Profile</a>` : "",
-    kol.ttLink ? `<a href="${escapeHtml(kol.ttLink)}" target="_blank" rel="noopener">TikTok Profile</a>` : ""
-  ].filter(Boolean).join(" · ");
+  return `
+    <div class="detail-row">
+      <dt>${esc(label)}</dt>
+      <dd class="${has ? (cls || "") : "empty"}">
+        ${has ? esc(value) : "Not available"}
+      </dd>
+    </div>
+  `;
+}
+
+function openDetail(index) {
+  const k = visibleKols[index];
+  if (!k) return;
+
+  lastFocused = document.activeElement;
+  activeModal = "detail";
+
+  const img = document.getElementById("detailImg");
+
+  img.onerror = function () {
+    this.onerror = null;
+    this.src = FALLBACK_IMG;
+  };
+
+  img.src = k.imageUrl;
+  img.alt = k.name;
+
+  const fb = safeUrl(k.fbLink);
+  const tt = safeUrl(k.ttLink);
+  const phone = k.phone.trim();
+  const phoneHref = phone.replace(/[^\d+]/g, "");
 
   document.getElementById("detailContent").innerHTML = `
-    <h2 style="margin-bottom: 10px;">${escapeHtml(kol.name)}</h2>
-    <div class="metrics-list">
-      <div><strong>Type:</strong> ${escapeHtml(kol.type || "-")}</div>
-      <div><strong>Niche:</strong> ${escapeHtml(kol.niche || "-")}</div>
-      <div><strong>FB / TT Followers:</strong> ${escapeHtml(kol.fbFollowers || "-")} / ${escapeHtml(kol.ttFollowers || "-")}</div>
-      <div><strong>Estimated Rate:</strong> ${escapeHtml(kol.rate || "-")}</div>
-      <div><strong>Outreach Status:</strong> ${escapeHtml(kol.status)}</div>
-      <div><strong>Shooting Slot:</strong> ${escapeHtml(kol.slot)}</div>
-      <div><strong>Phone:</strong> ${escapeHtml(kol.phone || "-")}</div>
-      <div><strong>Decision:</strong> ${escapeHtml(kol.decision)}</div>
-      <div><strong>Remarks:</strong> ${escapeHtml(kol.remarks || "-")}</div>
-      <div><strong>Last Updated By:</strong> ${escapeHtml(kol.updatedBy || "Not recorded yet")}</div>
-      <div><strong>Last Updated At:</strong> ${escapeHtml(kol.updatedAt || "-")}</div>
-      ${linksHtml ? `<div style="margin-top: 6px;">${linksHtml}</div>` : ""}
+    <div class="badges">
+      <span class="badge">${esc(k.type)}</span>
+      ${k.niche
+        ? `<span class="badge niche">${esc(k.niche)}</span>`
+        : ""}
+    </div>
+
+    <h2 id="detailName">${esc(k.name)}</h2>
+
+    <section class="detail-section">
+      <h3>Rate and reach</h3>
+      <dl>
+        ${row("Estimated Rate (MMK)", k.rate, "rate")}
+        ${row("Facebook Followers", k.fbFollowers)}
+        ${row("TikTok Followers", k.ttFollowers)}
+      </dl>
+    </section>
+
+    <section class="detail-section">
+      <h3>Status and schedule</h3>
+      <dl>
+        ${row("Outreach Status", k.status)}
+        ${row("Management Decision", k.decision)}
+        ${row("Available Date / Shooting Slot", k.slot)}
+      </dl>
+    </section>
+
+    <section class="detail-section">
+      <h3>Contact</h3>
+      <dl>
+        <div class="detail-row">
+          <dt>Phone Number</dt>
+          <dd class="${phone ? "" : "empty"}">
+            ${phone
+              ? `<a href="tel:${esc(phoneHref)}" style="color:inherit">${esc(phone)}</a>`
+              : "Not available"}
+          </dd>
+        </div>
+      </dl>
+
+      <div class="link-buttons">
+        ${fb
+          ? `<a class="link-btn" href="${esc(fb)}" target="_blank" rel="noopener noreferrer">Facebook Link</a>`
+          : `<span class="link-btn none">No Facebook link</span>`}
+
+        ${tt
+          ? `<a class="link-btn" href="${esc(tt)}" target="_blank" rel="noopener noreferrer">TikTok Link</a>`
+          : `<span class="link-btn none">No TikTok link</span>`}
+      </div>
+    </section>
+
+    ${k.remarks ? `
+      <section class="detail-section">
+        <h3>Remarks</h3>
+        <div class="remarks">${esc(k.remarks)}</div>
+      </section>
+    ` : ""}
+
+    <div class="detail-actions">
+      <button type="button" class="btn-edit" id="detailEditBtn" data-index="${index}">Edit Influencer</button>
+      <button type="button" class="btn-delete" id="detailDeleteBtn" data-index="${index}">Delete</button>
     </div>
   `;
 
   const backdrop = document.getElementById("detailBackdrop");
+
   backdrop.classList.add("open");
   backdrop.setAttribute("aria-hidden", "false");
+
   document.body.classList.add("modal-open");
-};
+
+  document.getElementById("detailModal").scrollTop = 0;
+  document.getElementById("detailClose").focus();
+}
 
 function closeDetail() {
   const backdrop = document.getElementById("detailBackdrop");
+
+  if (!backdrop.classList.contains("open")) return;
+
   backdrop.classList.remove("open");
   backdrop.setAttribute("aria-hidden", "true");
-  if (!document.querySelector(".backdrop.open")) {
+
+  if (activeModal === "detail") {
     document.body.classList.remove("modal-open");
+    activeModal = null;
+
+    if (lastFocused && document.contains(lastFocused)) {
+      lastFocused.focus();
+    }
+
+    lastFocused = null;
   }
 }
 
-/* ---------- Add / Edit Form Modal ---------- */
-function openFormModal(record = null) {
-  editingRecord = record;
-  hideFeedback("formFeedback");
+/* ---------- Add / Edit Influencer modal ---------- */
+function resetFormFeedback() {
+  const feedback = document.getElementById("formFeedback");
+  feedback.className = "form-feedback";
+  feedback.textContent = "";
+}
 
-  document.getElementById("formTitle").textContent = record ? `Edit KOL — ${record.name}` : "Add New KOL";
-  document.getElementById("fAdderWrap").classList.toggle("hidden", Boolean(record));
+function openAddForm() {
+  formMode = "add";
+  editingKol = null;
+  lastFocused = document.activeElement;
+  activeModal = "add";
 
-  document.getElementById("fName").value = record?.name || "";
-  document.getElementById("fType").value = record?.type || "";
-  document.getElementById("fNiche").value = record?.niche || "";
-  document.getElementById("fFbFollowers").value = record?.fbFollowers || "";
-  document.getElementById("fTtFollowers").value = record?.ttFollowers || "";
-  document.getElementById("fRate").value = record?.rate || "";
-  document.getElementById("fStatus").value = record?.status || "Not Contacted Yet";
-  document.getElementById("fSlot").value = record?.slot || "TBC";
-  document.getElementById("fFbLink").value = record?.fbLink || "";
-  document.getElementById("fTtLink").value = record?.ttLink || "";
-  document.getElementById("fPhone").value = record?.phone || "";
-  document.getElementById("fImageUrl").value = record?.imageUrl || "";
-  document.getElementById("fDecision").value = record?.decision || "Pending Review";
-  document.getElementById("fUpdatedByAdd").value = "";
-  document.getElementById("fRemarks").value = record?.remarks || "";
+  const form = document.getElementById("addForm");
+  form.reset();
+  resetFormFeedback();
 
-  const backdrop = document.getElementById("formBackdrop");
+  document.getElementById("addTitle").textContent = "Add New Influencer";
+  document.getElementById("addSub").textContent =
+    "Submit a candidate to the KOL Master List. The directory refreshes after a successful submit.";
+  document.getElementById("addSubmit").textContent = "Submit Influencer";
+  document.getElementById("addSubmit").disabled = false;
+
+  const backdrop = document.getElementById("addBackdrop");
   backdrop.classList.add("open");
   backdrop.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
+  document.getElementById("addModal").scrollTop = 0;
+  document.getElementById("fName").focus();
+}
+
+function openEditForm(index) {
+  const k = visibleKols[index];
+  if (!k) return;
+
+  formMode = "edit";
+  editingKol = k;
+  lastFocused = document.activeElement;
+  activeModal = "add";
+
+  const form = document.getElementById("addForm");
+  form.reset();
+  resetFormFeedback();
+
+  document.getElementById("fName").value = k.name || "";
+  document.getElementById("fType").value = k.type || "";
+  document.getElementById("fNiche").value = k.niche || "";
+  document.getElementById("fFbFollowers").value = k.fbFollowers || "";
+  document.getElementById("fTtFollowers").value = k.ttFollowers || "";
+  document.getElementById("fRate").value = k.rate === "TBC" ? "" : (k.rate || "");
+  document.getElementById("fStatus").value = k.status === "N/A" ? "" : (k.status || "");
+  document.getElementById("fSlot").value = k.slot === "TBC" ? "" : (k.slot || "");
+  document.getElementById("fFbLink").value = k.fbLink || "";
+  document.getElementById("fTtLink").value = k.ttLink || "";
+  document.getElementById("fPhone").value = k.phone || "";
+  document.getElementById("fImage").value = k.rawImageUrl || k.imageUrl || "";
+  document.getElementById("fDecision").value = k.decision === "Pending Review" ? "" : (k.decision || "");
+  document.getElementById("fRemarks").value = k.remarks || "";
+
+  document.getElementById("addTitle").textContent = `Edit Influencer — ${k.name}`;
+  document.getElementById("addSub").textContent =
+    "Update record details. Marketing team keyword passcode is required to save changes.";
+  document.getElementById("addSubmit").textContent = "Save Changes";
+  document.getElementById("addSubmit").disabled = false;
+
+  const backdrop = document.getElementById("addBackdrop");
+  backdrop.classList.add("open");
+  backdrop.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  document.getElementById("addModal").scrollTop = 0;
+  document.getElementById("fName").focus();
 }
 
 function closeAddForm() {
-  const backdrop = document.getElementById("formBackdrop");
+  const backdrop = document.getElementById("addBackdrop");
+
+  if (!backdrop.classList.contains("open")) return;
+
   backdrop.classList.remove("open");
   backdrop.setAttribute("aria-hidden", "true");
-  editingRecord = null;
-  if (!document.querySelector(".backdrop.open")) {
+  formMode = "add";
+  editingKol = null;
+
+  if (activeModal === "add") {
     document.body.classList.remove("modal-open");
+    activeModal = null;
+
+    if (lastFocused && document.contains(lastFocused)) {
+      lastFocused.focus();
+    }
+
+    lastFocused = null;
   }
+}
+
+function showFormFeedback(type, message) {
+  const el = document.getElementById("formFeedback");
+  el.className = "form-feedback show " + type;
+  el.textContent = message;
 }
 
 function collectFormData() {
@@ -264,144 +509,93 @@ function collectFormData() {
     fbFollowers: document.getElementById("fFbFollowers").value.trim(),
     ttFollowers: document.getElementById("fTtFollowers").value.trim(),
     rate: document.getElementById("fRate").value.trim(),
-    status: document.getElementById("fStatus").value.trim() || "Not Contacted Yet",
-    slot: document.getElementById("fSlot").value.trim() || "TBC",
+    status: document.getElementById("fStatus").value.trim(),
+    slot: document.getElementById("fSlot").value.trim(),
     fbLink: document.getElementById("fFbLink").value.trim(),
     ttLink: document.getElementById("fTtLink").value.trim(),
     phone: document.getElementById("fPhone").value.trim(),
-    imageUrl: document.getElementById("fImageUrl").value.trim(),
-    decision: document.getElementById("fDecision").value.trim() || "Pending Review",
+    imageUrl: document.getElementById("fImage").value.trim(),
+    decision: document.getElementById("fDecision").value.trim(),
     remarks: document.getElementById("fRemarks").value.trim()
   };
 }
 
-async function sendMutation(requestBody) {
-  await fetch(APPS_SCRIPT_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(requestBody)
-  });
-}
+/* ---------- Funny Passcode Pop-up Modal ---------- */
+function openAuthModal(actionObj) {
+  pendingAuthAction = actionObj;
+  activeModal = "auth";
 
-async function handleKolFormSubmit(e) {
-  e.preventDefault();
-  const data = collectFormData();
-  if (!data.name) {
-    showFeedback("formFeedback", "error", "Influencer Name is required.");
-    return;
-  }
+  document.getElementById("authForm").reset();
+  const fb = document.getElementById("authFeedback");
+  fb.className = "form-feedback";
+  fb.textContent = "";
 
-  if (!editingRecord) {
-    const saveBtn = document.getElementById("saveFormBtn");
-    saveBtn.disabled = true;
-    showFeedback("formFeedback", "loading", "Saving new KOL to Google Sheet…");
-    const addedBy = document.getElementById("fUpdatedByAdd").value.trim() || "Marketing Team";
-
-    try {
-      await sendMutation({
-        action: "add",
-        updatedBy: addedBy,
-        data
-      });
-      showFeedback("formFeedback", "success", "Added! Refreshing directory…");
-      setTimeout(() => {
-        closeAddForm();
-        loadSheetData();
-      }, 1500);
-    } catch (err) {
-      showFeedback("formFeedback", "error", err.message || "Failed to add record.");
-    } finally {
-      saveBtn.disabled = false;
-    }
-    return;
-  }
-
-  // Editing existing record requires passcode + updater name
-  pendingAuthAction = {
-    type: "edit",
-    kol: editingRecord,
-    data
-  };
-  openAuthModal("edit", editingRecord);
-}
-
-/* ---------- Passcode + Updater Auth Modal ---------- */
-window.requestEditByRow = function(rowIndex) {
-  const kol = kolRecords.find(r => r.rowIndex === rowIndex);
-  if (!kol) return;
-  openFormModal(kol);
-};
-
-window.requestDeleteByRow = function(rowIndex) {
-  const kol = kolRecords.find(r => r.rowIndex === rowIndex);
-  if (!kol) return;
-  pendingAuthAction = { type: "delete", kol };
-  openAuthModal("delete", kol);
-};
-
-function openAuthModal(actionType, kol) {
-  hideFeedback("authFeedback");
+  const label = actionObj.type === "delete" ? "Delete" : "Edit";
+  document.getElementById("authTargetInfo").textContent =
+    `Action: ${label} "${actionObj.kol.name}"`;
+  document.getElementById("authConfirmBtn").textContent =
+    actionObj.type === "delete" ? "Confirm Delete" : "Save Changes";
   document.getElementById("authConfirmBtn").disabled = false;
-  document.getElementById("authPasscodeInput").value = "";
-  document.getElementById("authUpdaterSelect").value = "";
-  document.getElementById("authCustomUpdaterInput").value = "";
-  document.getElementById("authCustomUpdaterWrap").classList.add("hidden");
-
-  document.getElementById("authTitle").textContent =
-    actionType === "delete"
-      ? `Delete "${kol.name}"? Are you marketer? 🤪`
-      : `Save edit for "${kol.name}"? Are you marketer? 🤪`;
 
   const backdrop = document.getElementById("authBackdrop");
   backdrop.classList.add("open", "top-layer");
   backdrop.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
+  document.getElementById("authPasscodeInput").focus();
 }
 
 function closeAuthModal() {
   const backdrop = document.getElementById("authBackdrop");
+  if (!backdrop.classList.contains("open")) return;
+
   backdrop.classList.remove("open", "top-layer");
   backdrop.setAttribute("aria-hidden", "true");
   pendingAuthAction = null;
-  if (!document.querySelector(".backdrop.open")) {
-    document.body.classList.remove("modal-open");
+
+  if (activeModal === "auth") {
+    activeModal = document.getElementById("addBackdrop").classList.contains("open")
+      ? "add"
+      : (document.getElementById("detailBackdrop").classList.contains("open") ? "detail" : null);
+    if (!activeModal) {
+      document.body.classList.remove("modal-open");
+    }
   }
 }
 
-function getSelectedUpdater() {
-  const sel = document.getElementById("authUpdaterSelect").value;
-  if (sel === "__custom__") {
-    return document.getElementById("authCustomUpdaterInput").value.trim();
-  }
-  return sel.trim();
+function showAuthFeedback(type, message) {
+  const el = document.getElementById("authFeedback");
+  el.className = "form-feedback show " + type;
+  el.textContent = message;
+}
+
+async function sendMutation(requestBody) {
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(requestBody)
+  });
+  return await res.json();
 }
 
 async function handleAuthSubmit(e) {
   e.preventDefault();
   if (!pendingAuthAction) return;
 
-  const updatedBy = getSelectedUpdater();
   const passcode = document.getElementById("authPasscodeInput").value.trim();
-
-  if (!updatedBy) {
-    showFeedback("authFeedback", "error", "Please select or enter who is making this change.");
-    return;
-  }
   if (!passcode) {
-    showFeedback("authFeedback", "error", "Please enter the marketing team keyword! 🤪");
+    showAuthFeedback("error", "Please enter the marketing team keyword! 🤪");
+    document.getElementById("authPasscodeInput").focus();
     return;
   }
 
   const confirmBtn = document.getElementById("authConfirmBtn");
   confirmBtn.disabled = true;
-  showFeedback("authFeedback", "loading", "Applying changes to Google Sheet…");
+  showAuthFeedback("loading", "Checking marketing team keyword…");
 
   const { type, kol, data } = pendingAuthAction;
   const body = {
     action: type,
     passcode,
-    updatedBy,
     rowIndex: kol.rowIndex,
     originalName: kol.name
   };
@@ -410,106 +604,196 @@ async function handleAuthSubmit(e) {
   }
 
   try {
-    await sendMutation(body);
-    showFeedback(
-      "authFeedback",
-      "success",
-      type === "delete" ? "Delete sent! Refreshing…" : "Update sent! Refreshing…"
-    );
-    setTimeout(() => {
-      closeAuthModal();
-      closeAddForm();
-      closeDetail();
-      loadSheetData();
-    }, 1500);
+    const result = await sendMutation(body);
+
+    if (result.status === "success") {
+      showAuthFeedback(
+        "success",
+        type === "delete"
+          ? "Deleted successfully! Refreshing directory…"
+          : "Updated successfully! Refreshing directory…"
+      );
+      setTimeout(() => {
+        closeAuthModal();
+        closeAddForm();
+        closeDetail();
+        loadSheetData();
+      }, 900);
+    } else {
+      throw new Error(result.message || "Wrong passcode! Are you really a marketer? 🤪");
+    }
   } catch (err) {
-    showFeedback("authFeedback", "error", err.message || "Action failed.");
+    console.error(err);
+    showAuthFeedback("error", err.message || "Action failed. Check passcode or connection.");
     confirmBtn.disabled = false;
   }
 }
 
-/* ---------- Session-Once 15-Minute Funny Break System ---------- */
-const FUNNY_QUESTIONS = [
-  { emoji: "🤪", text: "အရမ်း အလုပ်ကြိုးစားနေတာပေါ့?" },
-  { emoji: "😴", text: "အိပ်ချင်နေပြီလား? ကော်ဖီလေး သွားဖျော်သောက်ပါဦး!" },
-  { emoji: "💸", text: "လစာ ကုန်သွားပြီလား? KOL Rate တွေကြည့်ပြီး သက်ပြင်းချမနေနဲ့တော့!" },
-  { emoji: "☕", text: "Campaign Deadline နီးလို့ caffeine နတ်ပူးနေပြီလား?" },
-  { emoji: "🧘‍♂️", text: "၁၅ မိနစ်တောင် ပြည့်သွားပြီ! မျက်လုံးလေး ခဏမှေးပြီး ညောင်းညာတာ ဖြေလိုက်ဦး!" }
-];
+/* ---------- Submit Influencer (Add or Trigger Auth for Edit) ---------- */
+async function submitInfluencer(e) {
+  e.preventDefault();
+  const data = collectFormData();
 
-const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
-const SESSION_SHOWN_KEY = "kol_break_shown_this_session";
-const SESSION_Q_INDEX_KEY = "kol_break_next_q_index";
+  if (!data.name) {
+    showFormFeedback("error", "Influencer Name is required.");
+    document.getElementById("fName").focus();
+    return;
+  }
 
-function getNextQuestionForSession() {
-  const prevIndexRaw = sessionStorage.getItem(SESSION_Q_INDEX_KEY);
-  const prevIndex = prevIndexRaw !== null ? parseInt(prevIndexRaw, 10) : -1;
-  const nextIndex = (prevIndex + 1) % FUNNY_QUESTIONS.length;
-  sessionStorage.setItem(SESSION_Q_INDEX_KEY, String(nextIndex));
-  return FUNNY_QUESTIONS[nextIndex];
-}
+  if (formMode === "edit" && editingKol) {
+    openAuthModal({
+      type: "edit",
+      kol: editingKol,
+      data
+    });
+    return;
+  }
 
-function showFunnyBreakModal() {
-  if (sessionStorage.getItem(SESSION_SHOWN_KEY) === "true") return;
+  const submitBtn = document.getElementById("addSubmit");
+  submitBtn.disabled = true;
+  showFormFeedback("loading", "Submitting influencer…");
 
-  sessionStorage.setItem(SESSION_SHOWN_KEY, "true");
-  const q = getNextQuestionForSession();
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "add", data })
+    });
 
-  document.getElementById("breakEmoji").textContent = q.emoji;
-  document.getElementById("breakQuestionText").textContent = q.text;
-
-  const backdrop = document.getElementById("breakBackdrop");
-  backdrop.classList.add("open", "top-layer");
-  backdrop.setAttribute("aria-hidden", "false");
-  document.body.classList.add("modal-open");
-}
-
-function closeBreakModal() {
-  const backdrop = document.getElementById("breakBackdrop");
-  if (!backdrop.classList.contains("open")) return;
-
-  backdrop.classList.remove("open", "top-layer");
-  backdrop.setAttribute("aria-hidden", "true");
-  if (!document.querySelector(".backdrop.open")) {
-    document.body.classList.remove("modal-open");
+    showFormFeedback("success", "Submitted successfully. Refreshing directory…");
+    setTimeout(() => {
+      closeAddForm();
+      loadSheetData();
+    }, 1200);
+  } catch (err) {
+    console.error(err);
+    showFormFeedback("error", "Submission failed. Check your connection and try again.");
+    submitBtn.disabled = false;
   }
 }
 
-/* ---------- Bilingual Guide Switch & Init ---------- */
-document.querySelectorAll(".lang-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    const lang = btn.dataset.lang;
-    document.getElementById("guideContentMm").classList.toggle("hidden", lang !== "mm");
-    document.getElementById("guideContentEn").classList.toggle("hidden", lang !== "en");
+/* ---------- Events ---------- */
+document.getElementById("searchInput")
+  .addEventListener("input", renderKols);
+
+document.getElementById("typeFilter")
+  .addEventListener("change", renderKols);
+
+document.getElementById("nicheFilter")
+  .addEventListener("change", renderKols);
+
+document.getElementById("refreshBtn")
+  .addEventListener("click", loadSheetData);
+
+document.getElementById("kolGrid")
+  .addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn-detail");
+    if (btn) {
+      openDetail(Number(btn.dataset.index));
+    }
   });
+
+document.getElementById("detailContent")
+  .addEventListener("click", (e) => {
+    const editBtn = e.target.closest("#detailEditBtn");
+    if (editBtn) {
+      const idx = Number(editBtn.dataset.index);
+      const backdrop = document.getElementById("detailBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+      openEditForm(idx);
+      return;
+    }
+
+    const delBtn = e.target.closest("#detailDeleteBtn");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.index);
+      const kol = visibleKols[idx];
+      if (kol) {
+        openAuthModal({ type: "delete", kol });
+      }
+    }
+  });
+
+document.getElementById("detailClose")
+  .addEventListener("click", closeDetail);
+
+document.getElementById("detailBackdrop")
+  .addEventListener("click", (e) => {
+    if (e.target.id === "detailBackdrop") {
+      closeDetail();
+    }
+  });
+
+document.getElementById("addInfluencerBtn")
+  .addEventListener("click", openAddForm);
+
+document.getElementById("addClose")
+  .addEventListener("click", closeAddForm);
+
+document.getElementById("addCancel")
+  .addEventListener("click", closeAddForm);
+
+document.getElementById("addBackdrop")
+  .addEventListener("click", (e) => {
+    if (e.target.id === "addBackdrop") {
+      closeAddForm();
+    }
+  });
+
+document.getElementById("addForm")
+  .addEventListener("submit", submitInfluencer);
+
+document.getElementById("authClose")
+  .addEventListener("click", closeAuthModal);
+
+document.getElementById("authCancel")
+  .addEventListener("click", closeAuthModal);
+
+document.getElementById("authBackdrop")
+  .addEventListener("click", (e) => {
+    if (e.target.id === "authBackdrop") {
+      closeAuthModal();
+    }
+  });
+
+document.getElementById("authForm")
+  .addEventListener("submit", handleAuthSubmit);
+
+/* ---------- Keyboard events ---------- */
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (activeModal === "auth") {
+      closeAuthModal();
+    } else if (activeModal === "add") {
+      closeAddForm();
+    } else if (activeModal === "detail") {
+      closeDetail();
+    }
+    return;
+  }
+
+  if (e.key === "Tab" && activeModal === "detail") {
+    const f = [
+      ...document.getElementById("detailModal")
+        .querySelectorAll("a[href], button")
+    ];
+
+    if (!f.length) return;
+
+    const first = f[0];
+    const last = f[f.length - 1];
+
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 });
 
-document.getElementById("authUpdaterSelect").addEventListener("change", (e) => {
-  document.getElementById("authCustomUpdaterWrap").classList.toggle("hidden", e.target.value !== "__custom__");
-});
-
-document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
-document.getElementById("openAddBtn").addEventListener("click", () => openFormModal(null));
-document.getElementById("closeDetailBtn").addEventListener("click", closeDetail);
-document.getElementById("closeFormBtn").addEventListener("click", closeAddForm);
-document.getElementById("cancelFormBtn").addEventListener("click", closeAddForm);
-document.getElementById("closeAuthBtn").addEventListener("click", closeAuthModal);
-document.getElementById("cancelAuthBtn").addEventListener("click", closeAuthModal);
-document.getElementById("kolForm").addEventListener("submit", handleKolFormSubmit);
-document.getElementById("authForm").addEventListener("submit", handleAuthSubmit);
-
-document.getElementById("searchInput").addEventListener("input", renderCards);
-document.getElementById("typeFilter").addEventListener("change", renderCards);
-document.getElementById("statusFilter").addEventListener("change", renderCards);
-document.getElementById("decisionFilter").addEventListener("change", renderCards);
-
-document.getElementById("breakContinueBtn").addEventListener("click", closeBreakModal);
-document.getElementById("breakCoffeeBtn").addEventListener("click", closeBreakModal);
-
-if (sessionStorage.getItem(SESSION_SHOWN_KEY) !== "true") {
-  setTimeout(showFunnyBreakModal, FIFTEEN_MINUTES_MS);
-}
-
+/* ---------- Initial load ---------- */
 loadSheetData();
