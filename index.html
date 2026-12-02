@@ -3,218 +3,230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KOL Master Directory — Marketing Team</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <title>Marlarmyaing Group — KOL Master Directory</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="site-header">
+  <header>
     <div class="header-inner">
-      <div class="brand-block">
-        <span class="brand-badge">MARLAR MYAING · MARKETING</span>
-        <h1>KOL Master Directory</h1>
-        <p class="subtitle">Centralized influencer database with live sheet sync, last-updated tracking, and team edit/delete protection.</p>
+      <img id="brandLogo" src="./Marlarmying.png" alt="Marlarmyaing Group logo" class="brand-logo" onerror="this.style.display='none'" />
+      <div class="brand-title">
+        <h1>KOL / Influencer Master Directory</h1>
+        <p>Shared candidate list for Marlarmyaing Group, synced live from Google Sheets</p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn-secondary" id="refreshBtn">↻ Refresh</button>
-        <button type="button" class="btn-primary" id="openAddBtn">+ Add KOL</button>
+        <button type="button" class="btn-add" id="addInfluencerBtn">+ Add Influencer</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="toolbar" aria-label="Search and Filters">
-      <div class="search-box">
-        <input type="search" id="searchInput" placeholder="Search by name, niche, phone, or last updater…" />
-      </div>
-      <div class="filter-group">
-        <select id="typeFilter" aria-label="Filter by Type">
-          <option value="">All Types</option>
-        </select>
-        <select id="statusFilter" aria-label="Filter by Outreach Status">
-          <option value="">All Statuses</option>
-        </select>
-        <select id="decisionFilter" aria-label="Filter by Decision">
-          <option value="">All Decisions</option>
-        </select>
-      </div>
-    </section>
+    <div class="controls">
+      <select id="sheetSelect" aria-label="Sheet">
+        <option value="KOL Master List">KOL Master List (Go Green)</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Search name, niche, status..." aria-label="Search influencers" />
+      <select id="typeFilter" aria-label="Filter by influencer type">
+        <option value="">All Influencer Types</option>
+      </select>
+      <select id="nicheFilter" aria-label="Filter by niche">
+        <option value="">All Niches</option>
+      </select>
+      <button type="button" class="btn-primary" id="refreshBtn">Refresh Data</button>
+    </div>
 
-    <section class="stats-bar" id="statsBar">
-      <div class="stat-pill">Total KOLs: <strong id="totalCount">0</strong></div>
-      <div class="stat-pill">Showing: <strong id="filteredCount">0</strong></div>
-      <div class="stat-pill muted-pill" id="syncStatus">Syncing…</div>
-    </section>
+    <div class="result-count" id="resultCount" aria-live="polite"></div>
+    <div id="kolGrid" class="grid">
+      <div id="statusMsg" class="status-msg">Loading KOL data...</div>
+    </div>
 
-    <section id="kolGrid" class="kol-grid" aria-live="polite"></section>
+    <section class="guide-section" aria-label="User Guide and System Overview">
+      <details class="guide-box">
+        <summary class="guide-summary">
+          <span>User Guide — System Overview &amp; How to Use (စနစ်လုပ်ဆောင်ပုံ နှင့် အသုံးပြုနည်း)</span>
+          <span class="guide-hint">Click to expand / ဖွင့်ကြည့်ရန်</span>
+        </summary>
 
-    <!-- Bilingual User Guide -->
-    <section class="guide-card" id="userGuide">
-      <div class="guide-header">
-        <div>
-          <h2>Team User Guide / အသုံးပြုလမ်းညွှန်</h2>
-          <p>Quick rules for adding, editing, deleting records, and tracking who updated what.</p>
+        <div class="guide-content">
+          <div class="guide-grid">
+            <article class="guide-card">
+              <h3>1. How System &amp; Backend Work (စနစ် နှင့် Backend အလုပ်လုပ်ပုံ)</h3>
+              <ul>
+                <li>
+                  <strong>Live Read (CSV Feed / Sheet မှ တိုက်ရိုက်ဖတ်ခြင်း):</strong>
+                  The directory fetches published CSV data from the <em>KOL Master List</em> Google Sheet and renders cards, search, and filters live. / Google Sheet မှ Publish လုပ်ထားသော CSV data ကို တိုက်ရိုက်ဆွဲဖတ်ပြီး Card များနှင့် Filter များအဖြစ် ပြသပေးပါသည်။
+                </li>
+                <li>
+                  <strong>Live Write, Edit &amp; Delete (Apps Script):</strong>
+                  Add, Edit, and Delete actions send JSON requests to Google Apps Script, updating the <em>KOL Master List</em> sheet directly after marketing team passcode verification for Edit/Delete. / Add၊ Edit နှင့် Delete လုပ်ဆောင်ချက်များသည် Google Apps Script မှတစ်ဆင့် Sheet ထဲသို့ တိုက်ရိုက်ပြောင်းလဲပေးပြီး Edit/Delete အတွက် Marketing Passcode စစ်ဆေးပါသည်။
+                </li>
+                <li>
+                  <strong>Auto Refresh (အလိုအလျောက် ပြန်လည်ဆွဲတင်ခြင်း):</strong>
+                  After saving changes or deleting a record, the directory refreshes automatically so updates appear on screen. / ပြင်ဆင်ခြင်း သို့မဟုတ် ဖျက်ခြင်း ပြီးနောက် စာရင်းအသစ်များ ပေါ်လာရန် အလိုအလျောက် ပြန်လည် Refresh လုပ်ပေးပါသည်။
+                </li>
+              </ul>
+            </article>
+
+            <article class="guide-card">
+              <h3>2. How to Use the Directory (Directory အသုံးပြုနည်း)</h3>
+              <ul>
+                <li>
+                  <strong>Search &amp; Filter (ရှာဖွေခြင်း နှင့် ခွဲခြားကြည့်ရှုခြင်း):</strong>
+                  Search by name, niche, status, or decision, or filter by <em>All Influencer Types</em> and <em>All Niches</em>. / နာမည်၊ Niche၊ Status၊ Decision တို့ဖြင့် ရှာဖွေနိုင်သလို Type နှင့် Niche filter များဖြင့်လည်း ခွဲခြားကြည့်ရှုနိုင်ပါသည်။
+                </li>
+                <li>
+                  <strong>View, Edit &amp; Delete:</strong>
+                  Click <em>See More Detail</em> on any card to inspect full details, or use <em>Edit</em> / <em>Delete</em> (protected by the marketing team keyword passcode) to update or remove records. / Card တစ်ခုချင်းစီရှိ <em>See More Detail</em> ကို နှိပ်၍ အသေးစိတ်ကြည့်နိုင်ပြီး <em>Edit</em> / <em>Delete</em> (Marketing Passcode ဖြင့် ကာကွယ်ထားသည်) ဖြင့် ပြင်ဆင်/ဖျက်ရှင်းနိုင်ပါသည်။
+                </li>
+                <li>
+                  <strong>Add Influencer (Influencer အသစ်ထည့်ခြင်း):</strong>
+                  Click <em>+ Add Influencer</em>, fill in the details (<em>Influencer Name</em> is required), and click <em>Submit Influencer</em>. / <em>+ Add Influencer</em> ကို နှိပ်၍ အချက်အလက်များ ဖြည့်သွင်းပါ (<em>Influencer Name</em> မဖြစ်မနေ ဖြည့်ရပါမည်)၊ ပြီးလျှင် <em>Submit Influencer</em> ကို နှိပ်ပါ။
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <p class="guide-note">
+            <strong>Note / သတိပြုရန်:</strong> Because data syncs live with Google Sheets, loading or updates after saving/deleting may take a few seconds. Click <strong>Refresh Data</strong> if you want to pull the latest changes manually. / Google Sheet နှင့် Live ချိတ်ဆက်ထားသောကြောင့် ဖွင့်ချိန်နှင့် Save/Delete ပြီးချိန်တွင် စက္ကန့်အနည်းငယ် ကြာနိုင်ပါသည်။ နောက်ဆုံးရ Data အသစ်ကို ကိုယ်တိုင်ပြန်ဆွဲလိုပါက <strong>Refresh Data</strong> ကို နှိပ်ပါ။
+          </p>
         </div>
-        <div class="lang-switch">
-          <button type="button" class="lang-btn active" data-lang="mm">မြန်မာ</button>
-          <button type="button" class="lang-btn" data-lang="en">English</button>
-        </div>
-      </div>
-
-      <div class="guide-body" id="guideContentMm">
-        <ul>
-          <li><strong>Add KOL:</strong> အသစ်ထည့်လိုသော KOL အချက်အလက်များကို ဖြည့်စွက်ပြီး Save နှိပ်ပါ။ (ပြင်ဆင်/ထည့်သွင်းသူ အမည်လည်း မှတ်တမ်းတင်ပါမည်။)</li>
-          <li><strong>Edit / Delete:</strong> ပြင်ဆင်ရန် သို့မဟုတ် ဖျက်ရန် နှိပ်သည့်အခါ Team Passcode နှင့် <strong>နောက်ဆုံးပြင်ဆင်သူ အမည်</strong> ကို ရွေးချယ်/ဖြည့်စွက်ရပါမည်။</li>
-          <li><strong>Last Updated Tracker:</strong> Card တိုင်းနှင့် Detail View ထဲတွင် နောက်ဆုံး မည်သူပြင်ခဲ့ပြီး မည်သည့်အချိန်တွင် ပြင်ခဲ့သည်ကို တိုက်ရိုက် ကြည့်ရှုနိုင်ပါသည်။</li>
-          <li><strong>15-Minute Funny Break:</strong> Tab ဖွင့်ထားပြီး ၁၅ မိနစ်ပြည့်တိုင်း Session တစ်ကြိမ်စာ ဟာသ Pop-up တစ်ခု ပြသပေးမည်ဖြစ်ပြီး Tab ပိတ်ပြီးမှ Link အသစ်ပြန်ဖွင့်ပါက နောက်တစ်ခု ထပ်ပြပါမည်။</li>
-        </ul>
-      </div>
-
-      <div class="guide-body hidden" id="guideContentEn">
-        <ul>
-          <li><strong>Add KOL:</strong> Fill in the influencer form and submit to append a new row directly to the Google Sheet.</li>
-          <li><strong>Edit / Delete:</strong> Modifying or deleting a row requires the marketing team passcode and selecting/entering <strong>who is making the update</strong>.</li>
-          <li><strong>Last Updated Tracker:</strong> Every card and detail view displays the latest editor name and timestamp from the sheet.</li>
-          <li><strong>15-Minute Funny Break:</strong> Once per browser tab session, a lighthearted reminder appears 15 minutes after opening; closing and reopening the tab starts a fresh session.</li>
-        </ul>
-      </div>
+      </details>
     </section>
   </main>
 
-  <!-- Detail Modal -->
+  <!-- Detail modal -->
   <div class="backdrop" id="detailBackdrop" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" id="detailModal">
-      <button type="button" class="modal-close" id="closeDetailBtn" aria-label="Close">✕</button>
-      <div id="detailContent"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailName" id="detailModal">
+      <button type="button" class="modal-close" id="detailClose" aria-label="Close details">&times;</button>
+      <div class="modal-photo"><img id="detailImg" src="" alt="" referrerpolicy="no-referrer" /></div>
+      <div class="modal-content" id="detailContent"></div>
     </div>
   </div>
 
-  <!-- Add / Edit Form Modal -->
-  <div class="backdrop" id="formBackdrop" aria-hidden="true">
-    <div class="modal modal-wide" role="dialog" aria-modal="true" id="formModal">
-      <button type="button" class="modal-close" id="closeFormBtn" aria-label="Close">✕</button>
-      <h2 id="formTitle">Add New KOL</h2>
-      <form id="kolForm" class="kol-form">
+  <!-- Add / Edit Influencer modal -->
+  <div class="backdrop" id="addBackdrop" aria-hidden="true">
+    <div class="form-modal" role="dialog" aria-modal="true" aria-labelledby="addTitle" id="addModal">
+      <button type="button" class="modal-close" id="addClose" aria-label="Close form">&times;</button>
+      <h2 id="addTitle">Add New Influencer</h2>
+      <p class="form-sub" id="addSub">Submit a candidate to the KOL Master List. The directory refreshes after a successful submit.</p>
+
+      <form id="addForm" novalidate>
         <div class="form-grid">
-          <label>
-            <span>Influencer Name *</span>
-            <input type="text" id="fName" required />
-          </label>
-          <label>
-            <span>Influencer Type</span>
-            <input type="text" id="fType" placeholder="Macro / Micro / Nano" />
-          </label>
-          <label>
-            <span>Content / Niche</span>
-            <input type="text" id="fNiche" placeholder="Lifestyle, Food, Beauty" />
-          </label>
-          <label>
-            <span>Facebook Followers</span>
-            <input type="text" id="fFbFollowers" placeholder="e.g. 120K" />
-          </label>
-          <label>
-            <span>TikTok Followers</span>
-            <input type="text" id="fTtFollowers" placeholder="e.g. 250K" />
-          </label>
-          <label>
-            <span>Estimated Rate (MMK)</span>
-            <input type="text" id="fRate" placeholder="e.g. 500,000" />
-          </label>
-          <label>
-            <span>Outreach Status</span>
-            <input type="text" id="fStatus" placeholder="Not Contacted Yet" />
-          </label>
-          <label>
-            <span>Available Date / Shooting Slot</span>
-            <input type="text" id="fSlot" placeholder="TBC" />
-          </label>
-          <label>
-            <span>Facebook Link</span>
-            <input type="url" id="fFbLink" placeholder="https://facebook.com/..." />
-          </label>
-          <label>
-            <span>TikTok Link</span>
-            <input type="url" id="fTtLink" placeholder="https://tiktok.com/@..." />
-          </label>
-          <label>
-            <span>Phone Number</span>
-            <input type="text" id="fPhone" placeholder="09..." />
-          </label>
-          <label>
-            <span>Image URL</span>
-            <input type="url" id="fImageUrl" placeholder="https://..." />
-          </label>
-          <label>
-            <span>Management Decision</span>
-            <input type="text" id="fDecision" placeholder="Pending Review" />
-          </label>
-          <label id="fAdderWrap">
-            <span>Added By (Your Name)</span>
-            <input type="text" id="fUpdatedByAdd" placeholder="e.g. Nyi Nyi" />
-          </label>
-          <label class="full-span">
-            <span>Remarks</span>
-            <textarea id="fRemarks" rows="2" placeholder="Notes, campaign fit, etc."></textarea>
-          </label>
+          <div class="form-group full">
+            <label for="fName">Influencer Name <span class="req">*</span></label>
+            <input type="text" id="fName" name="name" required placeholder="Full name" autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label for="fType">Influencer Type</label>
+            <input type="text" id="fType" name="type" list="typeSuggestions" placeholder="e.g. Artist, Microinfluencer, Mega" />
+            <datalist id="typeSuggestions">
+              <option value="Artist"></option>
+              <option value="Microinfluencer"></option>
+              <option value="Mega"></option>
+              <option value="Macro"></option>
+              <option value="Nano"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="fNiche">Content / Niche</label>
+            <input type="text" id="fNiche" name="niche" list="nicheSuggestions" placeholder="e.g. Lifestyle, Food Vlog" />
+            <datalist id="nicheSuggestions">
+              <option value="Lifestyle"></option>
+              <option value="Food Vlog"></option>
+              <option value="Healthy & Fitness"></option>
+              <option value="Creative"></option>
+              <option value="Funny"></option>
+              <option value="Beauty"></option>
+              <option value="Fashion"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="fFbFollowers">Facebook Followers</label>
+            <input type="text" id="fFbFollowers" name="fbFollowers" placeholder="e.g. 120K" />
+          </div>
+          <div class="form-group">
+            <label for="fTtFollowers">TikTok Followers</label>
+            <input type="text" id="fTtFollowers" name="ttFollowers" placeholder="e.g. 85K" />
+          </div>
+          <div class="form-group">
+            <label for="fRate">Estimated Rate (MMK)</label>
+            <input type="text" id="fRate" name="rate" placeholder="e.g. 500000 or TBC" />
+          </div>
+          <div class="form-group">
+            <label for="fStatus">Outreach Status</label>
+            <input type="text" id="fStatus" name="status" placeholder="e.g. Contacted, Pending" />
+          </div>
+          <div class="form-group">
+            <label for="fDecision">Management Decision</label>
+            <input type="text" id="fDecision" name="decision" placeholder="e.g. Pending Review" />
+          </div>
+          <div class="form-group">
+            <label for="fSlot">Available Date / Shooting Slot</label>
+            <input type="text" id="fSlot" name="slot" placeholder="e.g. Week of 15 Dec or TBC" />
+          </div>
+          <div class="form-group">
+            <label for="fPhone">Phone Number</label>
+            <input type="tel" id="fPhone" name="phone" placeholder="e.g. 09xxxxxxxx" />
+          </div>
+          <div class="form-group full">
+            <label for="fFbLink">Facebook Link</label>
+            <input type="url" id="fFbLink" name="fbLink" placeholder="https://facebook.com/..." />
+          </div>
+          <div class="form-group full">
+            <label for="fTtLink">TikTok Link</label>
+            <input type="url" id="fTtLink" name="ttLink" placeholder="https://tiktok.com/@..." />
+          </div>
+          <div class="form-group full">
+            <label for="fImage">Image URL (Google Drive share link or direct image URL)</label>
+            <input type="url" id="fImage" name="imageUrl" placeholder="https://drive.google.com/file/d/..." />
+          </div>
+          <div class="form-group full">
+            <label for="fRemarks">Remarks</label>
+            <textarea id="fRemarks" name="remarks" placeholder="Optional notes"></textarea>
+          </div>
         </div>
-        <div id="formFeedback" class="feedback hidden"></div>
+
+        <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
+
         <div class="form-actions">
-          <button type="button" class="btn-secondary" id="cancelFormBtn">Cancel</button>
-          <button type="submit" class="btn-primary" id="saveFormBtn">Save Record</button>
+          <button type="button" class="btn-secondary" id="addCancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="addSubmit">Submit Influencer</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Passcode + Updater Identity Modal -->
+  <!-- Funny Marketer Passcode Pop-up modal -->
   <div class="backdrop" id="authBackdrop" aria-hidden="true">
-    <div class="modal modal-sm" role="dialog" aria-modal="true" id="authModal">
-      <button type="button" class="modal-close" id="closeAuthBtn" aria-label="Close">✕</button>
-      <h2 id="authTitle">Hold on! Are you marketer? 🤪</h2>
-      <p class="modal-sub" id="authDesc">Enter the marketing team keyword and select who is making this change.</p>
-      <form id="authForm" class="auth-form">
-        <label>
-          <span>Who is updating this? (နောက်ဆုံးပြင်ဆင်သူ) *</span>
-          <select id="authUpdaterSelect">
-            <option value="">-- Select Team Member --</option>
-            <option value="Nyi Nyi">Nyi Nyi</option>
-            <option value="Nwe Ni Aung">Nwe Ni Aung</option>
-            <option value="Aye Khing Mon">Aye Khing Mon</option>
-            <option value="__custom__">Other (Type Name)</option>
-          </select>
-        </label>
-        <label id="authCustomUpdaterWrap" class="hidden">
-          <span>Enter Updater Name</span>
-          <input type="text" id="authCustomUpdaterInput" placeholder="Your name" />
-        </label>
-        <label>
-          <span>Team Passcode</span>
-          <input type="password" id="authPasscodeInput" placeholder="Enter keyword" required />
-        </label>
-        <div id="authFeedback" class="feedback hidden"></div>
+    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" id="authModal">
+      <button type="button" class="modal-close" id="authClose" aria-label="Close passcode prompt">&times;</button>
+      <div class="auth-emoji" aria-hidden="true">🤪</div>
+      <h2 id="authTitle">Hold on! Are you marketer?</h2>
+      <p class="auth-sub">Please fill our marketing team keywords 🤪</p>
+      <p class="auth-target" id="authTargetInfo"></p>
+
+      <form id="authForm" novalidate>
+        <div class="form-group">
+          <label for="authPasscodeInput">Marketing Team Keyword / Passcode</label>
+          <input
+            type="password"
+            id="authPasscodeInput"
+            name="passcode"
+            placeholder="Enter marketing team keyword..."
+            autocomplete="off"
+            required
+          />
+        </div>
+        <div class="form-feedback" id="authFeedback" role="status" aria-live="polite"></div>
         <div class="form-actions">
-          <button type="button" class="btn-secondary" id="cancelAuthBtn">Cancel</button>
-          <button type="submit" class="btn-primary" id="authConfirmBtn">Confirm</button>
+          <button type="button" class="btn-secondary" id="authCancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="authConfirmBtn">Unlock Action</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Funny 15-Minute Session Break Modal -->
-  <div class="backdrop" id="breakBackdrop" aria-hidden="true">
-    <div class="break-modal" role="dialog" aria-modal="true" aria-labelledby="breakTitle" id="breakModal">
-      <div class="break-emoji" id="breakEmoji">🤪</div>
-      <h2 id="breakTitle">ခဏလေးနော်!</h2>
-      <p class="break-question" id="breakQuestionText">အရမ်း အလုပ်ကြိုးစားနေတာပေါ့?</p>
-      <div class="form-actions" style="justify-content: center; margin-top: 18px;">
-        <button type="button" class="btn-primary" id="breakContinueBtn">အလုပ်ဆက်လုပ်မည် 💻</button>
-        <button type="button" class="btn-secondary" id="breakCoffeeBtn">အလုပ်ဆက်လုပ်မည် 💻</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
